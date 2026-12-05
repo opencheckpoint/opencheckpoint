@@ -38,7 +38,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "prepack": "mkdir -p schema/v0.1 && cp ../../spec/schema/v0.1/checkpoint.schema.json schema/v0.1/ && cp ../../LICENSE ."
+    "prepack": "mkdir -p schema/v0.1 && cp ../../spec/schema/v0.1/checkpoint.schema.json schema/v0.1/ && cp ../../LICENSE .",
+    "postpack": "rm -rf schema LICENSE"
   },
   "dependencies": {
     "ajv": "8.20.0",
