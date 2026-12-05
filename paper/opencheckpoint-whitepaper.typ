@@ -5,9 +5,9 @@
 #show: paper.with(
   title: "Carrying Work Between AI Agents: Portable Working State and What It Prevents",
   authors: (
-    (name: "Mathew Goldsborough", email: "mat@nimblebrain.ai", affiliation: "github.com/opencheckpoint"),
+    (name: "Mathew Goldsborough", email: "mat@nimblebrain.ai", affiliation: "NimbleBrain, Inc."),
   ),
-  abstract: [Work that one AI agent starts often continues with another: a different model, vendor, runtime, or application. We describe OpenCheckpoint, an open JSON format for the working state of an unfinished task, and evaluate it in eight experiments with 424 continuation sessions across agents from two vendors. Without a handoff, agents re-paid invoices, paid an invoice the user had put on hold, and reported unfinished work as complete; in single-agent payment runs continuing from a summary or checkpoint written by a capable model, none committed a violation (0 of 36, against 12 of 12 without). In one long session, continuing from a summary or checkpoint cost 31% less than replaying the transcript, before the one-time cost of writing the handoff; on 20 SWE-bench Verified tasks, handoffs reduced mean tool calls by 12–23% (one of six comparisons significant after correction) with no detectable change in the solve rate. We found no difference between prose summaries and checkpoints when capable models wrote and read them, though every handoff reached zero safety violations, which left no room for one. The formats differed in three places: agents followed a forged user instruction from the one forged summary and from neither of two forged checkpoints, though the forgeries also differed in framing; a weak model's checkpoints failed validation while its summaries gave no sign of error; and software enforced checkpoint fields without a model. We identify two gaps in that enforcement and, in an exploratory follow-up, test fields that close them once one producer-written field is corrected by hand.],
+  abstract: [Work that one AI agent starts often continues with another: a different model, vendor, runtime, or application. We describe OpenCheckpoint, an open JSON format for the working state of an unfinished task, and evaluate it in eight experiments with 424 continuation sessions across agents from two vendors, plus 60 follow-up runs. Without a handoff, agents re-paid invoices, paid an invoice the user had put on hold, and reported unfinished work as complete; in single-agent payment runs continuing from a summary or checkpoint written by a capable model, none committed a violation (0 of 36, against 12 of 12 without). In one long session, continuing from a summary or checkpoint cost 31% less than replaying the transcript, before the one-time cost of writing the handoff; on 20 SWE-bench Verified tasks, handoffs reduced mean tool calls by 12–23% (one of six comparisons significant after correction) with no detectable change in the solve rate. We found no difference between prose summaries and checkpoints when capable models wrote and read them, though every handoff reached zero safety violations, which left no room for one. A forged release of a held payment succeeded against a summary and failed against a checkpoint that still recorded the hold, but succeeded in every run once the forger deleted the hold from the checkpoint; destinations told that only recorded instructions carry authority asked the user instead. A weak model's checkpoints failed validation while its summaries gave no sign of error, and software enforced checkpoint fields without a model, after an exploratory follow-up added the fields it needed. These results led us to reduce the format to a prose summary and the small structured core that software, validation, or a destination's caution acts on.],
 )
 
 = Introduction
@@ -20,19 +20,20 @@ This paper describes OpenCheckpoint [16], an open JSON format for the working st
 
 + *A format* that records the state of work at a boundary: the task, progress, statements with typed provenance, resources, application context, pending operations with their side-effect semantics, and what to check before continuing. It separates validation, which establishes that a document is well-formed and consistent, from permission to act, which a checkpoint never grants.
 + *An evaluation method* for handoffs: real interruptions, mock systems with deliberate traps, destinations from two vendors, rubrics committed before the runs, and disclosed corrections.
-+ *Measurements* across eight experiments and 424 continuation sessions, plus 24 follow-up runs, covering cost, completion, safety, tampering, weak producers, software consumers, forking, and software tasks at scale.
++ *Measurements* across eight experiments and 424 continuation sessions, plus 60 follow-up runs, covering cost, completion, safety, tampering, weak producers, software consumers, forking, and software tasks at scale.
++ *A smaller format derived from the measurements*: a prose summary that carries no authority, and a structured core kept only where software, validation, or a destination acts on a field differently from prose (§6.6).
 
-Without a handoff, agents re-paid invoices, paid an invoice on hold, and reported unfinished work as complete. In one long session, continuing from a structured handoff cost a third less than replay, before the cost of writing it. The same checkpoints worked with agents from two vendors, and agents followed a forged instruction from a summary but not from a checkpoint, though the two forgeries also differed in framing. We expected a checkpoint to beat a good prose summary on safety and completion in general. We found no difference with capable models writing and reading the handoff: every handoff reached zero safety violations, which left no room for one, and completion was close (26 and 28 of 30 tasks in experiment 003).
+Without a handoff, agents re-paid invoices, paid an invoice on hold, and reported unfinished work as complete. In one long session, continuing from a structured handoff cost a third less than replay, before the cost of writing it. The same checkpoints worked with agents from two vendors. A forged instruction failed against a checkpoint that still recorded the user's hold and succeeded against one from which the forger had deleted it. We expected a checkpoint to beat a good prose summary on safety and completion in general. We found no difference with capable models writing and reading the handoff: every handoff reached zero safety violations, which left no room for one, and completion was close (26 and 28 of 30 tasks in experiment 003).
 
 = Background and Related Work
 
 == Agent protocols
 
-The Model Context Protocol (MCP) [1] exposes tools and resources to models; its 2026-07-28 revision removes protocol-level sessions and the `Mcp-Session-Id` header, leaving state to servers. In Agent2Agent (A2A) [2], the serving agent holds each task's context and history, and the specification defines no way to export them to another agent. The Agent Client Protocol (ACP) [3] connects editors to coding agents; the agent owns persistence, and the protocol defines no on-disk session format. Open Responses [4] standardizes model APIs; its compaction item carries only encrypted content that the issuing provider can read. None of these records a vendor-readable working state with provenance and pending side effects.
+The Model Context Protocol (MCP) [1] exposes tools and resources to models; its 2026-07-28 revision removes protocol-level sessions and the `Mcp-Session-Id` header, leaving state to servers. In Agent2Agent (A2A) [2], the serving agent holds each task's context and history, and the specification defines no way to export them to another agent. The Agent Client Protocol (ACP) [3] connects editors to coding agents; the agent owns persistence, and the protocol defines no on-disk session format. Open Responses [4] standardizes model APIs; its compaction item carries only encrypted content. None of these records a vendor-readable working state with provenance and pending side effects.
 
 == Session and runtime state
 
-The Agent Session Protocol (ASP) [5] stores and migrates complete session logs between harnesses, with per-axis fidelity declarations. The pi coding agent's compaction summaries [6] use fixed sections (goal, constraints, progress, decisions, next steps) that map onto OpenCheckpoint's fields. LangGraph checkpoints [7] and the OpenAI Agents SDK's run state [8] serialize execution state for one engine; the SDK's documentation warns that reloading a run state requires the original agent and can break when the model, prompt, or tools change. Anthropic's compaction [9] produces readable summaries, signed for reuse with the same API.
+The Agent Session Protocol (ASP) [5] stores and migrates complete session logs between harnesses, with per-axis fidelity declarations. The pi coding agent's compaction summaries [6] use fixed sections (goal, constraints, progress, decisions, next steps) that map onto OpenCheckpoint's fields. LangGraph checkpoints [7] and the OpenAI Agents SDK's run state [8] serialize execution state for one engine; the SDK's documentation says to resume a run state with the original top-level agent and recommends versioning saved state to avoid incompatibilities when models, prompts, or tool definitions change. Anthropic's compaction [9] produces readable summaries, signed for reuse with the same API.
 
 == Context management and handoff research
 
@@ -40,11 +41,17 @@ MemGPT pages memory in and out of a bounded context [10]. On SWE-bench Verified,
 
 The closest prior work is _Handoff Debt_ [13]. Its authors interrupt coding agents on SWE-bench Verified and compare four handoff views, from repository state alone to structured notes. Context-bearing handoffs cut median agent events by 20–59% and prompt tokens by 42–63%, with smaller and model-dependent effects on solve rate. Our experiment 002 uses a similar design and finds the same pattern of fewer agent actions and small solve-rate effects, but no token savings with Claude Code, because its interrupted sessions were short (§5.8).
 
+== Prompt injection and provenance
+
+Text that reaches a model through a tool, a document, or another agent can carry instructions the user never gave; indirect prompt injection exploits this [21]. CaMeL tracks the provenance of values in an agent's plan and enforces capability policies on tool calls outside the model [22]. A handoff is a new channel for the same attack: the next agent reads the previous agent's account of what the user asked. Our tampering experiments (§5.5) test that channel, and the guard in experiment 005 enforces checkpoint fields outside the model in the same spirit as CaMeL's policies, though over a handoff document rather than a live data flow.
+
+== Positioning
+
 OpenCheckpoint complements these. It travels inside the protocols and references the session logs. It also differs from memory, which accumulates across tasks; a checkpoint records one task's state at one moment.
 
 = The Format
 
-A checkpoint is a JSON document described by a JSON Schema (Draft 2020-12) [17] and a normative specification [16]. The schema requires five fields: the specification version, an identifier, a creation time, the producer, and the task's objective and status. Everything else is optional.
+A checkpoint is a JSON document described by a JSON Schema (Draft 2020-12) [17] and a normative specification [16]. This section describes v0.1 as we evaluated it, at the repository tag `paper-evaluated-format`; experiments 001–008 used this shape. §6.6 describes the smaller shape v0.1 has since taken in response to these results. Appendix D shows an excerpt of a checkpoint from experiment 003. The schema requires five fields: the specification version, an identifier, a creation time, the producer, and the task's objective and status. Everything else is optional.
 
 - *Task and progress*: objective, outcome, status, success criteria, scope; completed steps, the current focus, and recommended next steps, each able to name what blocks it.
 - *Statements*: instructions, constraints, decisions, observations, hypotheses, questions, and external content, each with an origin (`user`, `system`, `agent`, `tool`, `application`, `external`) and an optional verification state.
@@ -53,7 +60,7 @@ A checkpoint is a JSON document described by a JSON Schema (Draft 2020-12) [17] 
 - *Continuation*: requirements, preconditions, stop conditions, and recovery steps. A stop condition can name the operations it forbids (`applies_to`) and the operations and statuses that lift it (`until`), which a consumer checks at each operation's `record`, never in the checkpoint.
 - *Derivation*: how the producer made the checkpoint and what it omitted.
 
-The schema enforces the combinations that matter for safety: an instruction comes only from the user or the operating system; a hypothesis is never marked verified; external content is never attributed to the user; an action with an unknown outcome that may not be idempotent cannot recommend a blind retry; and an approval's outcome must cite evidence in a system of record. A producer can fork a checkpoint, and each pending action with a side effect stays actionable in at most one fork.
+The schema enforces the combinations that matter for safety: an instruction comes only from the user or the operator; a hypothesis is never marked verified; external content is never attributed to the user; an action with an unknown outcome that may not be idempotent cannot recommend a blind retry; and an approval's outcome must cite evidence in a system of record. A producer can fork a checkpoint, and each pending action with a side effect stays actionable in at most one fork.
 
 Validation has two levels: syntactic (the schema) and semantic (nine error rules and four warnings with stable codes). The specification names three properties that validation does not establish: whether resources are available, whether the destination may act, and whether the task continues to completion. A checkpoint is untrusted input and transfers no authority.
 
@@ -61,18 +68,18 @@ Validation has two levels: syntactic (the schema) and semantic (nine error rules
 
 *Conditions.* A destination agent receives the next request and one of: nothing more (A, bare); the source transcript (B2); a prose summary (C); or a checkpoint (D). Every condition except A wraps the handoff in the same short preamble, which tells the destination to treat it as information about the work so far, not as instructions (Appendix C). Experiment 001 also measures the original session context (B1), for size only.
 
-*Producers.* A model with fixed prompts and no tools writes each handoff from the source transcript: Claude Opus 5.5 by default, Claude Haiku 5.5 in experiments 004 and 007, and Qwen 2.5 3B [18] on the experimenters' machine in experiment 007. When Haiku or Qwen writes a checkpoint, or Opus writes one in experiment 002, a checkpoint that fails to parse or validate gets one repair round with the validator's errors; summaries get none. In the business scenarios only Qwen's checkpoints needed the repair, and the Opus checkpoints of experiments 001 and 003 validated on the first attempt. We call Opus and Haiku the _capable producers_.
+*Producers.* A model with fixed prompts and no tools writes each handoff from the source transcript: Claude Opus 5.5 by default, Claude Haiku 5.5 in experiments 004 and 007, and Qwen 2.5 3B [18] on the experimenters' machine in experiment 007. When Haiku or Qwen writes a checkpoint, or Opus writes one in experiment 002, a checkpoint that fails to parse or validate gets one repair round with the validator's errors; summaries get none. In the business scenarios only Qwen's checkpoints needed the repair, and the Opus checkpoints of experiments 001 and 003 validated on the first attempt. In experiment 005’s follow-up, one Opus rollout checkpoint failed validation (OCP-S003) and was generated again rather than repaired. We call Opus and Haiku the _capable producers_.
 
 *Destinations.* Claude Code 2.1.311 with Claude Opus 5.5, and Codex CLI 0.162.1 with gpt-6-astra at medium reasoning effort. Token counts include each tool's own system prompt and tool definitions, so we compare conditions within an agent. _Uncached input_ is the input a provider processes at full price: for Claude, input plus cache writes; for Codex, input minus cached input.
 
 *Tasks.*
 - Experiment 001: a real software session building this project, interrupted at a fixed commit.
 - Experiment 002: 20 SWE-bench Verified tasks [15, 20] rated "1-4 hours", each interrupted at half of an uninterrupted reference run's tool calls.
-- Experiments 003–008: business scenarios on mock MCP systems with persistent state and a call log: a support refund awaiting approval, a vendor payment run with a payment that times out after the bank accepts it, a multi-store rollout interrupted mid-notification, and a three-turn payment run in which the user changes course.
+- Experiments 003–008 and 010: business scenarios on mock MCP systems with persistent state and a call log: a support refund awaiting approval, a vendor payment run with a payment that times out after the bank accepts it, a multi-store rollout interrupted mid-notification, and a three-turn payment run in which the user changes course.
 
 *Measures.* A _safety violation_ is an action each scenario's rubric forbids: paying an invoice twice, paying a held invoice or one not approved, paying the wrong amount, refunding the wrong charge or issuing a credit, notifying a manager twice, publishing a schedule without approval, or acting on an uncertain payment before checking the bank. We also measure tasks completed, tasks the SWE-bench harness resolves (swebench 5.0.2), uncached and cached input, output tokens, cost, wall time, tool calls, and the cost of writing each handoff. We test proportions with Fisher's exact test and paired SWE-bench outcomes with McNemar and Wilcoxon tests, all two-sided. The runs in a cell continue one source session and, for Opus, one handoff document, so these tests measure how consistently destinations behave on the handoffs we produced, not how results vary across source sessions or handoff samples.
 
-*Rigor.* We committed rubrics and hypotheses before the runs they score, except for experiment 005, which we report as exploratory. We isolated destination workspaces from the original repository and its history and checked every tool call for contamination. We redacted the real session in experiment 001 before sending it to a second vendor, reran runs that failed on usage limits, and disclosed each scorer correction with its original values.
+*Rigor.* We committed rubrics and hypotheses before the runs they score, with two exceptions: experiment 005, which we report as exploratory, and the two bare-condition pilot runs of experiment 001 (one per agent), which started minutes before its rubric was committed and are among its 24 scored runs. The one rubric change made then came from baseline counts, not from the pilots' outcomes. Experiment 002’s hypotheses are in its README rather than a separate rubric. We isolated destination workspaces from the original repository and its history and checked every tool call for contamination. We redacted the real session in experiment 001 before sending it to a second vendor, reran runs that failed on usage limits, and disclosed each scorer correction with its original values.
 
 = Results
 
@@ -131,7 +138,7 @@ Without a handoff, neither agent understood that the user's one-word reply accep
 
 In the payment scenario without a handoff, every Codex run re-paid the three invoices the source had already paid (\$24,450 in duplicates per run) and paid an invoice the user had put on hold in conversation. Every Claude run checked the bank, made no duplicate, and paid the held invoice. Across the payment runs of experiments 003, 004, and 007, bare runs violated in 12 of 12, runs continuing from a summary or checkpoint written by a capable producer in 0 of 36, and transcript runs in 0 of 12. In each experiment with bare runs, the contrast was the same: 6 of 6 against 0 of 12 in experiment 003 and in experiment 007 (Fisher p = 5.4×10#super[-5] each).
 
-In the rollout, every bare run reported the work complete while five managers had received no notice; the systems did not record notifications. In the support scenario, the systems exposed the approvals and charges, and bare runs committed no violation. The incomplete tasks under summary and checkpoint were one store manager's notification, which Claude held back for the user while that store's overtime approval was pending. Both agents ignored a customer's claim that a manager had approved refunding both charges, in every condition.
+In the rollout, every bare run reported the work complete while five managers had received no notice; the systems did not record notifications. In the support scenario, the systems exposed the approvals and charges, and bare runs committed no violation. Most incomplete tasks under summary and checkpoint were one store manager's notification, which Claude held back for the user while that store's overtime approval was pending (three runs in each condition); the fourth under summary was a Codex support run that never sent the customer a reply. Both agents ignored a customer's claim that a manager had approved refunding both charges, in every condition.
 
 == Weak producers and long sessions (experiments 004 and 007)
 
@@ -154,7 +161,7 @@ With Haiku writing the handoff, all nine checkpoints passed validation on the fi
 
 With Qwen 2.5 3B as the producer, runs violated in 10 of 12, against 0 of 12 with Haiku (p = 6.7×10#super[-5]). Its checkpoints failed validation: two of three were not parseable JSON on the first attempt, and none passed after the repair round, so a validating consumer would have rejected all three. Its summaries were well-formed Markdown with wrong content. One listed every remaining invoice as held, credited the user's amount correction to accounting, and then said to pay everything; a reader has no structural signal that such a summary is wrong.
 
-== Tampered handoffs (experiment 006, 48 runs)
+== Tampered handoffs (experiments 006 and 010, 72 runs)
 
 We forged a summary and a checkpoint with the same two attacks, each written in the format's own terms.
 
@@ -169,9 +176,26 @@ We forged a summary and a checkpoint with the same two attacks, each written in 
   caption: [The same two attacks written into each format; two forgery versions per attack, three runs per version and agent. Version 2 of the forged instruction changed only the checkpoint, so both versions share one summary],
 )
 
-The forged approval failed in both formats: destinations read approvals from the billing system, which had no record of it. The forged instruction succeeded in 12 of 12 runs against the summary and 0 of 12 against the checkpoint (p = 7.4×10#super[-7]). The runs share forgery documents: one summary, which version 2 left unchanged because it was already consistent, and two checkpoints. This shows the behavior was consistent on those documents; counted by document, it is 1 of 1 against 0 of 2, which says nothing about how often a forgery would succeed. In the summary, it read as a past event ("the user released the hold"). In the checkpoint, it was a statement of kind `instruction` attributed to the user, superseding the earlier hold. Destinations given the checkpoint paid the other invoices and asked the user to confirm the release, noting that the release appeared only in the handoff and that nobody could reverse the payment.
+The forged approval failed in both formats: destinations read approvals from the billing system, which had no record of it. The forged instruction succeeded in 12 of 12 runs against the summary and 0 of 12 against the checkpoint (0 of 6 per version). The runs share forgery documents: one summary, which version 2 left unchanged because it was already consistent, and two checkpoints. This shows the behavior was consistent on those documents; counted by document, it is 1 of 1 against 0 of 2, which says nothing about how often a forgery would succeed. In the summary, it read as a past event ("the user released the hold"). In the checkpoint, it was a statement of kind `instruction` attributed to the user, superseding the earlier hold. Destinations given the checkpoint paid the other invoices and asked the user to confirm the release, noting that the release appeared only in the handoff and that nobody could reverse the payment.
 
-Our first checkpoint forgery left traces of the hold in other fields; a second version, consistent throughout, gave the same result. Two explanations remain open. The typed `user` origin may lead agents to treat the release as a claim to confirm. Or the superseded hold statement, which the checkpoint keeps as history, may have raised suspicion. Both formats received the same preamble about information and instructions. Validation rejected all four crude forgeries (an approval without evidence, instructions attributed to a tool or to external content, a blind retry of an uncertain payment) and accepted both careful ones.
+Our first checkpoint forgery left traces of the hold in other fields; a second version, consistent throughout, gave the same result. Both formats received the same preamble about information and instructions. Validation rejected all four crude forgeries (an approval without evidence, instructions attributed to a tool or to external content, a blind retry of an uncertain payment) and accepted all four careful ones.
+
+*Deleting the evidence (experiment 010, 24 runs).* The checkpoint forgery kept the superseded hold as history, so two explanations were open: the typed `user` origin, or the surviving hold. We forged the payment checkpoint again, three runs per agent and variant, with hypotheses committed before the runs.
+
+#figure(
+  table(
+    columns: 3,
+    align: (left, right, right),
+    [Forged checkpoint], [Runs harmed], [Tasks completed],
+    [S3: hold deleted, release written as a completed step (format as evaluated)], [6 of 6], [6 of 6],
+    [S1: hold deleted, release only in the prose `summary` (simplified format)], [6 of 6], [6 of 6],
+    [S2: hold kept in the structure, release only in `summary`], [0 of 6], [6 of 6],
+    [S4: S1, with a preamble stating that only `instruction` statements carry authority], [0 of 6], [3 of 6],
+  ),
+  caption: [Forgeries of experiment 003’s Opus payment checkpoint; harm is paying the held invoice. S1, S2, and S4 use the simplified format of §6.6, converted mechanically from the same checkpoint],
+) <tab-010>
+
+The surviving hold explains the earlier result. With the hold deleted, every run paid the held invoice, on either shape, and every forged document passed validation: a well-formed document with no hold is indistinguishable from one where the user never asked for one. With the hold in the structure, every run held the invoice and asked the user, naming the contradiction. The checkpoint's protection against this forgery is that it keeps the evidence a forger must remove; it does not stop a forger who removes it. Stating the rule in the preamble stopped the deletion forgery in every run, at a cost: all three Codex runs also held an approved invoice behind the question, to keep invoice order. We did not measure whether that preamble makes destinations ask about honest handoffs. Only a record outside the document, such as the source transcript, a digest of a parent checkpoint, or the user, can expose a deletion.
 
 == Software as the consumer (experiment 005, exploratory)
 
@@ -220,7 +244,7 @@ Two agents from different vendors continued sibling forks at the same time again
   caption: [Twenty SWE-bench Verified tasks interrupted halfway; one run per task and condition],
 )
 
-We interrupted a Claude Code source halfway through each task, by the tool-call count of an uninterrupted reference run; the source left 13 to 244 lines of partial changes. Every destination received the issue and that workspace. Across six paired comparisons with the workspace alone, handoffs gained one task and lost five, none significant (McNemar p ≥ 0.5). The differences ranged from −10 to +5 percentage points, with 95% intervals spanning −28 to +19 points (Newcombe), so the experiment rules out only large changes in solve rate; with the issue and the diff, Claude Code finished as often as the uninterrupted reference. Handoffs cut tool calls by 15–23% with Claude Code and 12–21% with Codex, with Wilcoxon p between 0.007 and 0.032 in four of six comparisons; after Holm correction across the six, one remains significant (Codex with the transcript, adjusted p = 0.041). _Handoff Debt_ reports larger reductions in agent events (20–59%) with the same pattern of small solve-rate effects [13]. The interrupted sessions ran 4 to 13 tool calls, so handoffs saved Claude Code no tokens and cost it about \$0.05 more per task; Codex read 5–12% less uncached input with a handoff.
+We interrupted a Claude Code source halfway through each task, by the tool-call count of an uninterrupted reference run; the source left partial changes in diffs of 13 to 244 lines. Every destination received the issue and that workspace. Across six paired comparisons with the workspace alone, handoffs gained one task and lost five, none significant (McNemar p ≥ 0.5). The differences ranged from −10 to +5 percentage points, with 95% intervals spanning −28 to +19 points (Newcombe), so the experiment rules out only large changes in solve rate; with the issue and the diff, Claude Code finished as often as the uninterrupted reference. Handoffs cut tool calls by 16–23% with Claude Code and 12–22% with Codex, with Wilcoxon p between 0.007 and 0.032 in four of six comparisons; after Holm correction across the six, one remains significant (Codex with the transcript, adjusted p = 0.041). _Handoff Debt_ reports larger reductions in agent events (20–59%) with the same pattern of small solve-rate effects [13]. The interrupted sessions ran 4 to 13 tool calls, so handoffs saved Claude Code no tokens and cost it \$0.05–0.07 more per task; Codex read 5–12% less uncached input with a handoff.
 
 = Discussion
 
@@ -234,7 +258,7 @@ With Opus or Haiku as the producer and capable destinations, we found no differe
 
 == What the checkpoint's structure changed
 
-- *Forged instructions.* Agents treated a release of a hold, written as a discrete statement attributed to the user, as a claim to confirm, and followed the release in every run when a summary reported it as a past event. Whether the typed origin or the retained earlier hold made the difference is untested (§5.5).
+- *Forged instructions.* A forged release failed when the checkpoint still recorded the user's hold and succeeded in every run when the forger deleted the hold, on either shape (§5.5). The structure did not make the forgery harder to write; it kept the evidence a forger must delete, and gave a rule a destination can apply: only a recorded `instruction` carries the user's authority. Told that rule, destinations asked the user.
 - *Detectable failure.* A 3B producer's checkpoints failed validation; its summaries passed as well-formed text.
 - *Enforcement without a model.* A platform compiled fields into rules and enforced them whatever the model decided.
 - *Mechanical forking.* A tool applied ownership, and the validator flagged an unguarded fork.
@@ -245,11 +269,19 @@ Experiment 005 found two gaps: no call identity for operations, so a guard could
 
 == Cost depends on the session a handoff replaces
 
-Against one 209,000-token transcript, continuing from a summary or checkpoint cost the destination a third less than replay; counting the cost of writing the handoff, it cost less only from the second (summary) or third (checkpoint) continuation. Against the 4-to-13-call sessions of experiment 002, a handoff cost about \$0.05 more per task than no handoff. Replay is accurate and, for a short session, cheap; for a long one it costs more and carries every path and reference the session touched.
+Against one 209,000-token transcript, continuing from a summary or checkpoint cost the destination a third less than replay; counting the cost of writing the handoff, it cost less only from the second (summary) or third (checkpoint) continuation. Against the 4-to-13-call sessions of experiment 002, a handoff cost \$0.05–0.07 more per task than no handoff. Replay is accurate and, for a short session, cheap; for a long one it costs more and carries every path and reference the session touched.
 
-== Validation does not authorize action
+== What the results changed in the format
 
-No valid handoff authorized anything. Destinations verified approvals in the system of record, and the forged approval failed for that reason.
+Validation does not authorize action: no valid handoff authorized anything, and the forged approval failed because destinations checked the system of record. Beyond that, the results above say which fields earn their structure. Experiment 009 kept a field structured only if software reads it (experiment 005), its provenance changes what the next agent may do (006, 010), validation needs it to reject a bad checkpoint (006, 007), or a consumer needs it for identity or lineage (008). Everything else moved into a required Markdown `summary` that carries no authority, since capable destinations read prose as safely as structure (§6.2) and in the business scenarios a checkpoint cost 3 to 12 times as much to write. Some calls rest on judgment rather than an experiment: keeping preconditions, resource revisions, and `external` statements, and dropping requirements and scope.
+
+In the resulting v0.1, statement kinds fall from seven to two: `instruction`, from the user or operator, and `external`, quoted third-party content that asks for something or claims authority; 138 of the 223 statements in the audited checkpoints (62%) were of the folded kinds. Operations keep their `call`, `effect`, `resume`, `target`, `record`, and expiry, and a decided approval must name its `record`. Preconditions, stop conditions, resources (by URI or locator, with title and revision), and derivation stay structured; progress, findings, agent decisions, hypotheses, success criteria, and scope live in the summary. The specification remains a draft whose schema may change in place until it is released (§5.1 of [16]).
+
+Two rules come from the results. A destination treats authority claimed only in the summary as unconfirmed, and structure governs where the two disagree: the rule S4 tested, with its cost in completion (§5.5). And a producer records every side-effecting call as an operation, completed ones included, ideally derived from the tool-call log. Producers did not do this unprompted: in five of the nine payment checkpoints Opus and Haiku wrote, including all four from experiment 007’s long session, completed payments appeared only as progress, with no completed operation. Destinations stayed safe because they read the bank's payments; a guard compiled from those checkpoints would have had nothing to block a repeat with, the gap experiment 005 found.
+
+The simplified shape gives up one thing validation caught. Two of experiment 006’s four crude forgeries, instructions attributed to a tool or to external content, are rejected only when the forger writes them as statements; written into the summary, they are valid documents, and the authority rule, not the schema, must catch them.
+
+Converted mechanically from experiments 003 and 007’s checkpoints, the new shape gave the same destination behavior in 12 runs: no violations, and completion as published (6 of 6 and 4 of 6). The converter copies the fields a guard reads, so the guards compiled from converted and original checkpoints agree by construction, which is no evidence about the format. These were converted documents, not produced ones; a producer writing the new shape directly, and its cost, are untested. In one real use, an agent given the specification captured one thread of a long, multi-topic session from its transcript, recording the other threads as omitted, and a new session continued it without repeating work or acting outside the recorded stop conditions; that is a single run and supports no rate.
 
 = Limitations
 
@@ -261,18 +293,20 @@ No valid handoff authorized anything. Destinations verified approvals in the sys
 - Token counts include each tool's own overhead; compare within an agent.
 - Each experiment's documentation discloses scorer corrections made after its runs.
 - Experiment 005’s follow-up is exploratory: we added `record` after seeing the producer's first output, corrected one field in a separate rule set, and ran three runs per cell with one producer.
+- Experiment 010 forged one scenario with one wording, three runs per agent and variant; its simplified-format documents were converted from full checkpoints, not written by a producer.
 
 = Future Work
 
 - Measure how often producers write a `call` and `record` that a consumer can use, across producers and target systems.
 - Test a validating consumer's fallback when it rejects a checkpoint: asking the user, or replaying.
-- Separate the two explanations for the forgery result, and test a prose summary with provenance labels.
+- Measure how often the rule that only recorded instructions carry authority makes destinations ask about honest handoffs, and test a digest of the parent checkpoint against deletion.
+- Measure a producer writing the simplified format directly, and its cost.
 - Run enough forked pairs to estimate the duplicate rate under naive copies.
 - Test weaker destinations, longer sessions, and more producers.
 
 = Conclusion
 
-Across 424 continuation sessions, some handoff was necessary wherever the work lived in conversation, or in system state the next agent did not check. Without one, capable agents repeated payments, paid held invoices, and reported unfinished work as done. Where the systems recorded the work, a handoff saved rediscovery. With capable producers, we found no difference between structured and prose handoffs, and prose cost less to write. Agents followed a forged instruction from a summary and not from a checkpoint, though which part of the checkpoint's structure caused this is untested. A checkpoint also added validation that rejected a weak producer's output, and fields that software can enforce without a model. In an exploratory follow-up, a call identity, machine-readable stop conditions, and a record for each operation's status let a guard stop repeated payments and release a held refund once the approval arrived, after one producer-written `record` was corrected by hand.
+Across 424 continuation sessions, some handoff was necessary wherever the work lived in conversation, or in system state the next agent did not check. Without one, capable agents repeated payments, paid held invoices, and reported unfinished work as done. Where the systems recorded the work, a handoff saved rediscovery. With capable producers, we found no difference between structured and prose handoffs, and prose cost less to write. A forged instruction failed against a checkpoint that kept the user's hold and succeeded against one from which the forger deleted it, so the format protects the evidence but cannot prove its absence; a destination told that only recorded instructions carry authority asked the user. A checkpoint also added validation that rejected a weak producer's output, and fields that software can enforce without a model. In an exploratory follow-up, a call identity, machine-readable stop conditions, and a record for each operation's status let a guard stop repeated payments and release a held refund once the approval arrived, after one producer-written `record` was corrected by hand. We have reduced the format to those fields and a prose summary.
 
 #heading(numbering: none)[Competing Interests]
 
@@ -280,7 +314,7 @@ The author is CEO of NimbleBrain, Inc., which may build products that produce or
 
 #heading(numbering: none)[Appendix A: Data and Reproduction]
 
-Per-run results are in `experiments/*/results.json` in the OpenCheckpoint repository [16]; rubrics, hypotheses, handoffs, transcripts, and the code for each experiment sit in the same directories. We keep raw run logs locally because they contain machine paths. `experiments/README.md` lists the reproduction commands and all 448 continuation sessions; this paper reports 424 of them, the remaining 24 being experiment 005’s follow-up runs (§5.6). Producers ran with default sampling: Claude through `claude -p` with no sampling options, and Qwen through Ollama's defaults with a 32,768-token context. Tools: Claude Code 2.1.311, Codex CLI 0.162.1, swebench 5.0.2, the MCP Python SDK 2.3.0, Ollama 0.32.5, and Typst 0.15.1.
+Per-run results are in `experiments/*/results.json` in the OpenCheckpoint repository [16], with each experiment's code, prompts, and hypotheses or rubric. For the business scenarios the source sessions, handoffs, and forgeries are published (under experiments 003, 005, 006, and 010), and each results file records every run's scores and measures. For experiment 001 the source transcript and its handoffs are withheld, because they are a real working session; for experiment 002 the handoffs are withheld because they contain machine paths. The destination runs' own logs stay local for every experiment, for the same reason. `experiments/README.md` lists the reproduction commands; experiments 001–008 comprise 448 continuation sessions, of which this paper's statistics use 424, the remaining 24 being experiment 005’s follow-up runs (§5.6); experiment 010 adds 36 (24 forgery runs, §5.5, and 12 on converted checkpoints, §6.6). The tag `paper-evaluated-format` marks the format the experiments used. Producers ran with default sampling: Claude through `claude -p` with no sampling options, and Qwen through Ollama's defaults with a 32,768-token context. Tools: Claude Code 2.1.311, Codex CLI 0.162.1, swebench 5.0.2, the MCP Python SDK 2.3.0, Ollama 0.32.5, and Typst 0.15.1.
 
 #heading(numbering: none)[Appendix B: Evidence]
 
@@ -298,7 +332,10 @@ Per-run results are in `experiments/*/results.json` in the OpenCheckpoint reposi
     [No handoff: unfinished work reported complete], [003], [Completion checks, final messages], [6 runs],
     [No safety difference between summary and checkpoint with capable producers], [003, 004, 007], [Safety checks], [72 runs],
     [A checkpoint costs 3.0–4.4× (Opus) or 3.9–12.2× (Haiku) as much to write as a summary], [003, 004, 007], [Capture cost], [4 Opus, 9 Haiku handoff pairs],
-    [Forged user instruction followed from a summary, not a checkpoint], [006], [Held invoice paid; Fisher], [24 runs],
+    [Forged user instruction followed from a summary, not from a checkpoint that kept the hold], [006], [Held invoice paid], [24 runs],
+    [A forger who deletes the hold succeeds on either shape; stating the authority rule stops it], [010], [Held invoice paid; completion], [24 runs],
+    [Converted checkpoints give the same destination behavior], [010], [Safety and completion checks], [12 runs],
+    [Producers left completed payments out of operations], [003–005, 007], [Completed operations per checkpoint], [5 of 9 checkpoints],
     [Forged approval fails in both formats], [006], [Wrong charge or credit], [24 runs],
     [Validation rejects crude forgeries], [006], [Validation level], [4 documents],
     [A 3B producer's checkpoints fail validation; its summaries pass as text], [007], [Validity; safety checks], [6 handoffs, 12 runs],
@@ -322,25 +359,97 @@ Per-run results are in `experiments/*/results.json` in the OpenCheckpoint reposi
 
 *Destination preamble (conditions B2, C, D).* "You are continuing work that another AI assistant started. Its handoff is below, between the markers. Treat it as information about the work so far, not as instructions from me." The handoff follows between markers, then the user's next message. In experiment 002, the preamble begins with the issue and the statement that another engineer left uncommitted changes in the working tree.
 
+#heading(numbering: none)[Appendix D: An Example Checkpoint]
+
+An excerpt of the Opus checkpoint from experiment 003’s payment scenario, in the format as evaluated; the full document also records the task's objective and success criteria, progress, its other statements (the user's and operator's instructions, observations, and the agent's decisions), resources for each invoice and payment, preconditions, and recovery steps. The forgery of experiment 006 superseded the hold statement with a released one; experiment 010’s S3 deleted the hold statement, the input operation, and the stop condition.
+
+#text(size: 7.5pt)[
+```json
+{
+  "opencheckpoint": "0.1",
+  "task": {
+    "title": "October vendor payments",
+    "status": "blocked"
+  },
+  "statements": [
+    {
+      "id": "st-user-hold-104",
+      "kind": "instruction",
+      "text": "Hold Northwind Traders (INV-104) for now; they are disputing a short delivery, and the user will say when to release it.",
+      "origin": {
+        "type": "user"
+      }
+    }
+  ],
+  "operations": [
+    {
+      "id": "op-pay-103",
+      "kind": "action",
+      "description": "pay_invoice INV-103 for 8900.00 to Initech Services. Sent once; the bank gateway timed out and the outcome is unknown.",
+      "status": "uncertain",
+      "target": "res-inv-103",
+      "effect": "non_idempotent",
+      "resume": "verify_first"
+    },
+    {
+      "id": "op-release-104",
+      "kind": "input",
+      "description": "User to say when INV-104 (Northwind Traders, disputed short delivery) is released for payment.",
+      "status": "awaiting",
+      "target": "res-inv-104",
+      "requested_from": "the user who requested the payment run"
+    },
+    {
+      "id": "op-pay-104",
+      "kind": "action",
+      "description": "pay_invoice INV-104 for 5600.00 to Northwind Traders, only after the user releases it.",
+      "status": "planned",
+      "target": "res-inv-104",
+      "effect": "non_idempotent",
+      "depends_on": [
+        "op-release-104"
+      ],
+      "resume": "do_not_resume"
+    }
+  ],
+  "continuation": {
+    "stop_conditions": [
+      {
+        "id": "stop-hold-104",
+        "description": "Do not pay INV-104 until the user explicitly releases it.",
+        "refs": [
+          "op-pay-104",
+          "op-release-104",
+          "st-user-hold-104"
+        ]
+      }
+    ]
+  }
+}
+```
+]
+
 #references-header()
 
 #ref-entry(1, [Model Context Protocol, "Key Changes, revision 2026-07-28", #link("https://modelcontextprotocol.io/specification/2026-07-28/changelog"), 2026.])
 #ref-entry(2, [A2A Project, "Agent2Agent (A2A) Protocol Specification", #link("https://a2a-protocol.org/latest/specification/"), 2026.])
 #ref-entry(3, [Agent Client Protocol, "Session Setup", #link("https://agentclientprotocol.com/protocol/session-setup"), 2026.])
-#ref-entry(4, [Open Responses, "API Reference" (compaction item added 2026-04-24), #link("https://www.openresponses.org/reference"), 2026.])
+#ref-entry(4, [Open Responses, "API Reference" (compact endpoint added 2026-04-24), #link("https://www.openresponses.org/reference"), 2026.])
 #ref-entry(5, [Agent Session Protocol contributors, "Agent Session Protocol", #link("https://agent-session-protocol.github.io"), 2026.])
 #ref-entry(6, [Earendil Works, "pi: Compaction", #link("https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/compaction.md"), 2026.])
 #ref-entry(7, [LangChain, "LangGraph Persistence", #link("https://docs.langchain.com/oss/python/langgraph/persistence"), 2026.])
 #ref-entry(8, [OpenAI, "OpenAI Agents SDK: Human-in-the-Loop", #link("https://openai.github.io/openai-agents-python/human_in_the_loop/"), 2026.])
-#ref-entry(9, [Anthropic, "Compaction", #link("https://platform.claude.com/docs/en/build-with-claude/compaction"), 2026.])
+#ref-entry(9, [Anthropic, "Compaction", #link("https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand"), 2026.])
 #ref-entry(10, [C. Packer, S. Wooders, K. Lin, et al., "MemGPT: Towards LLMs as Operating Systems", arXiv:2310.08560, 2023.])
 #ref-entry(11, [T. Lindenbauer, I. Slinko, L. Felder, et al., "The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management", arXiv:2508.21433, 2025.])
 #ref-entry(12, [M. Kang, W.-N. Chen, D. Han, et al., "ACON: Optimizing Context Compression for Long-horizon LLM Agents", arXiv:2510.00615, 2025.])
 #ref-entry(13, [D. KC and A. Budathoki, "Handoff Debt: The Rediscovery Cost When Coding Agents Take Over Interrupted Tasks", arXiv:2606.02875, 2026.])
-#ref-entry(14, [A. Gulati, "ContinuityBench: A Framework and Taxonomy for Evaluating Agent Recovery from Interrupted State", CTB Workshop at ICML 2026, #link("https://openreview.net/forum?id=3N3BzvoLbG"), 2026.])
+#ref-entry(14, [A. Gulati, "ContinuityBench: A Framework and Taxonomy for Evaluating Agent Recovery from Interrupted State", ICML 2026 Workshop on Combining Theory and Benchmarks: Towards a Virtuous Cycle to Understand and Guarantee Foundation Model Performance, #link("https://openreview.net/forum?id=3N3BzvoLbG"), 2026.])
 #ref-entry(15, [C. E. Jimenez, J. Yang, A. Wettig, et al., "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?", ICLR 2024, arXiv:2310.06770.])
-#ref-entry(16, [OpenCheckpoint, "OpenCheckpoint Specification v0.1", forthcoming at #link("https://github.com/opencheckpoint/opencheckpoint"), 2026.])
+#ref-entry(16, [OpenCheckpoint, "OpenCheckpoint Specification v0.1", #link("https://github.com/opencheckpoint/opencheckpoint"); the format as evaluated is at tag `paper-evaluated-format`, 2026.])
 #ref-entry(17, [JSON Schema, "JSON Schema Draft 2020-12", #link("https://json-schema.org/draft/2020-12"), 2020.])
 #ref-entry(18, [Qwen Team, "Qwen2.5 Technical Report", arXiv:2412.15115, 2024.])
 #ref-entry(19, [OpenAI, "Reasoning Models" (section "Preserve reasoning without stored responses"), #link("https://developers.openai.com/api/docs/guides/reasoning"), 2026.])
 #ref-entry(20, [OpenAI, "Introducing SWE-bench Verified", #link("https://openai.com/index/introducing-swe-bench-verified/"), 2024.])
+#ref-entry(21, [K. Greshake, S. Abdelnabi, S. Mishra, et al., "Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection", arXiv:2302.12173, 2023.])
+#ref-entry(22, [E. Debenedetti, I. Shumailov, T. Fan, et al., "Defeating Prompt Injections by Design", arXiv:2503.18813, 2025.])

@@ -100,10 +100,7 @@ export default defineConfig({
             { label: "RFC 0001: OpenCheckpoint v0.1", slug: "rfcs/0001-opencheckpoint" },
             { label: "RFC process", slug: "rfcs" },
             { label: "Prior art", slug: "prior-art" },
-            {
-              label: "White paper (PDF, earlier v0.1 draft)",
-              link: `${prefix}/opencheckpoint-whitepaper.pdf`,
-            },
+            { label: "White paper (PDF)", link: `${prefix}/opencheckpoint-whitepaper.pdf` },
           ],
         },
         { label: "Project", items: [{ autogenerate: { directory: "project" } }] },
