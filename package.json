@@ -12,8 +12,8 @@
     "packages/cli"
   ],
   "scripts": {
-    "test": "node tools/conformance.mjs",
-    "check": "node tools/conformance.mjs && prettier --check .",
+    "test": "node tools/conformance.mjs && node --test tests/cli/cli.test.mjs",
+    "check": "npm test && prettier --check .",
     "format": "prettier --write .",
     "docs:dev": "npm run dev --workspace docs",
     "docs:build": "npm run build --workspace docs",
