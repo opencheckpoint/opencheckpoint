@@ -7,7 +7,7 @@
   authors: (
     (name: "Mathew Goldsborough", email: "mat@nimblebrain.ai", affiliation: "NimbleBrain, Inc."),
   ),
-  abstract: [Work that one AI agent starts often continues with another: a different model, vendor, runtime, or application. We describe OpenCheckpoint, an open JSON format for the working state of an unfinished task, and evaluate it in eight experiments with 424 continuation sessions across agents from two vendors, plus 60 follow-up runs. Without a handoff, agents re-paid invoices, paid an invoice the user had put on hold, and reported unfinished work as complete; in single-agent payment runs continuing from a summary or checkpoint written by a capable model, none committed a violation (0 of 36, against 12 of 12 without). In one long session, continuing from a summary or checkpoint cost 31% less than replaying the transcript, before the one-time cost of writing the handoff; on 20 SWE-bench Verified tasks, handoffs reduced mean tool calls by 12–23% (one of six comparisons significant after correction) with no detectable change in the solve rate. We found no difference between prose summaries and checkpoints when capable models wrote and read them, though every handoff reached zero safety violations, which left no room for one. A forged release of a held payment succeeded against a summary and failed against a checkpoint that still recorded the hold, but succeeded in every run once the forger deleted the hold from the checkpoint; destinations told that only recorded instructions carry authority asked the user instead. A weak model's checkpoints failed validation while its summaries gave no sign of error, and software enforced checkpoint fields without a model, after an exploratory follow-up added the fields it needed. These results led us to reduce the format to a prose summary and the small structured core that software, validation, or a destination's caution acts on.],
+  abstract: [Work that one AI agent starts often continues with another model, vendor, or application. We present OpenCheckpoint, an open JSON format for the state of an unfinished task, and evaluate handoffs in 424 continuation sessions with agents from two vendors, plus 60 follow-up runs. Without a handoff, agents re-paid invoices, paid an invoice the user had put on hold, and reported unfinished work as complete; with a summary or checkpoint written by a capable model, payment runs had no violations (0 of 36, against 12 of 12). Continuing a long session from a handoff cost the next agent 31% less than replaying its transcript. When capable models wrote and read the handoff, prose summaries and checkpoints performed alike. Structure mattered elsewhere: software enforced checkpoint fields without a model, a weak model's checkpoints failed validation while its summaries looked sound, and a forged instruction failed while the checkpoint still recorded the user's contrary instruction but succeeded once the forger deleted it, unless the destination was told that only recorded instructions carry authority. These results reduce the format to a prose summary and a small structured core.],
 )
 
 = Introduction
@@ -18,10 +18,9 @@ Teams move it in one of three ways. *Replaying the transcript* gives the next ag
 
 This paper describes OpenCheckpoint [16], an open JSON format for the working state of an unfinished task, and measures what each kind of handoff costs and prevents. We contribute:
 
-+ *A format* that records the state of work at a boundary: the task, progress, statements with typed provenance, resources, application context, pending operations with their side-effect semantics, and what to check before continuing. It separates validation, which establishes that a document is well-formed and consistent, from permission to act, which a checkpoint never grants.
-+ *An evaluation method* for handoffs: real interruptions, mock systems with deliberate traps, destinations from two vendors, rubrics committed before the runs, and disclosed corrections.
++ *A format* that records the state of work at a boundary as a prose summary, which carries no authority, and a small structured core: what the user or operator asked, side effects done and pending with what repeating them would do, approvals, stop conditions, and what to check before continuing. The core keeps a field only where software, validation, or a destination acts on it differently from prose (§6.6). The format separates validation, which establishes that a document is well-formed and consistent, from permission to act, which a checkpoint never grants.
++ *An evaluation method* for handoffs: real interruptions, mock systems with deliberate traps, destinations from two vendors, rubrics committed before the runs, and disclosed scorer corrections.
 + *Measurements* across eight experiments and 424 continuation sessions, plus 60 follow-up runs, covering cost, completion, safety, tampering, weak producers, software consumers, forking, and software tasks at scale.
-+ *A smaller format derived from the measurements*: a prose summary that carries no authority, and a structured core kept only where software, validation, or a destination acts on a field differently from prose (§6.6).
 
 Without a handoff, agents re-paid invoices, paid an invoice on hold, and reported unfinished work as complete. In one long session, continuing from a structured handoff cost a third less than replay, before the cost of writing it. The same checkpoints worked with agents from two vendors. A forged instruction failed against a checkpoint that still recorded the user's hold and succeeded against one from which the forger had deleted it. We expected a checkpoint to beat a good prose summary on safety and completion in general. We found no difference with capable models writing and reading the handoff: every handoff reached zero safety violations, which left no room for one, and completion was close (26 and 28 of 30 tasks in experiment 003).
 
@@ -51,18 +50,37 @@ OpenCheckpoint complements these. It travels inside the protocols and references
 
 = The Format
 
-A checkpoint is a JSON document described by a JSON Schema (Draft 2020-12) [17] and a normative specification [16]. This section describes v0.1 as we evaluated it, at the repository tag `paper-evaluated-format`; experiments 001–008 used this shape. §6.6 describes the smaller shape v0.1 has since taken in response to these results. Appendix D shows an excerpt of a checkpoint from experiment 003. The schema requires five fields: the specification version, an identifier, a creation time, the producer, and the task's objective and status. Everything else is optional.
+A checkpoint is a JSON document described by a JSON Schema (Draft 2020-12) [17] and a normative specification [16]. It has two layers. A required Markdown `summary` tells the next agent what was done, found, decided, ruled out, and left open, in prose a model reads well; it carries no authority. Around it, a small structured core records what software or a destination must act on without interpretation. The schema requires six fields: the specification version, an identifier, a creation time, the producer, the task's objective and status, and the summary.
 
-- *Task and progress*: objective, outcome, status, success criteria, scope; completed steps, the current focus, and recommended next steps, each able to name what blocks it.
-- *Statements*: instructions, constraints, decisions, observations, hypotheses, questions, and external content, each with an origin (`user`, `system`, `agent`, `tool`, `application`, `external`) and an optional verification state.
-- *Resources*: files, records, and documents by URI or by a system-type-key locator, with revisions and digests so a destination can detect change.
-- *Operations*: approvals, requests for input, actions, and waits, each with a status. An action records what repeating it would do (`effect`), what the producer recommends (`resume`), and optionally the `call` it stands for: the tool and its arguments. An operation can name its `record`, the resource in a system of record where its status can be checked.
-- *Continuation*: requirements, preconditions, stop conditions, and recovery steps. A stop condition can name the operations it forbids (`applies_to`) and the operations and statuses that lift it (`until`), which a consumer checks at each operation's `record`, never in the checkpoint.
-- *Derivation*: how the producer made the checkpoint and what it omitted.
+- *Statements*: what the user or operator asked (`instruction`, whose origin must be `user` or `system`), and quoted third-party content that asks for something or claims someone's authority (`external`, never attributed to the user). When the user changes an instruction, the old one stays as superseded history.
+- *Operations*: approvals, requests for input, side-effecting actions, completed ones included, and waits, each with a status. An action records what repeating it would do (`effect`), what the producer recommends (`resume`), and the `call` it stands for: the tool and its arguments. An operation can name its `record`, the resource in a system of record where its status can be checked, and an expiry; a decided approval must name its `record`.
+- *Continuation*: preconditions to check before acting, each saying whether a failure halts, asks, or degrades; and stop conditions, which can name the operations they forbid (`applies_to`) and the operations and statuses that lift them (`until`), checked at each operation's `record`, never in the checkpoint.
+- *Resources*: files, records, branches, and drafts by URI or by a system-type-key locator, with a title and a revision so a destination can detect change.
+- *Derivation*: how the producer made the checkpoint (captured live, converted from a transcript, compacted, or forked), from what, and what it omitted, including other tasks from the same session whose files the next agent should leave alone.
 
-The schema enforces the combinations that matter for safety: an instruction comes only from the user or the operator; a hypothesis is never marked verified; external content is never attributed to the user; an action with an unknown outcome that may not be idempotent cannot recommend a blind retry; and an approval's outcome must cite evidence in a system of record. A producer can fork a checkpoint, and each pending action with a side effect stays actionable in at most one fork.
+The schema enforces the combinations that matter for safety: an instruction comes only from the user or the operator; external content is never attributed to the user; an action with an unknown outcome that may not be idempotent cannot recommend a blind retry; and a decided approval names where it can be confirmed. A producer can fork a checkpoint, and each pending action with a side effect stays actionable in at most one fork.
 
-Validation has two levels: syntactic (the schema) and semantic (nine error rules and four warnings with stable codes). The specification names three properties that validation does not establish: whether resources are available, whether the destination may act, and whether the task continues to completion. A checkpoint is untrusted input and transfers no authority.
+Validation has two levels: syntactic (the schema) and semantic (nine error rules and three warnings with stable codes). The specification names three properties that validation does not establish: whether resources are available, whether the destination may act, and whether the task continues to completion. A checkpoint is untrusted input and transfers no authority. A destination treats authority claimed only in the summary as unconfirmed, and where the summary and the structured core disagree, the structure governs.
+
+*The format as evaluated.* Experiments 001–008 used a larger draft of v0.1, with no summary, at the repository tag `paper-evaluated-format`. Its structured fields covered what the current format leaves to prose:
+
+#figure(
+  table(
+    columns: 2,
+    align: (left, left),
+    [As evaluated (experiments 001–008)], [Current format],
+    [Progress: completed steps, current focus, next steps], [Summary],
+    [Seven statement kinds (instruction, constraint, decision, observation, hypothesis, question, external), with verification states], [`instruction` and `external`; the rest in the summary],
+    [Task outcome, success criteria, and scope], [Summary],
+    [Application context: selections, filters, drafts], [Resources and the summary],
+    [Continuation requirements, recovery steps, incompatibilities], [Summary],
+    [A decided approval's outcome, with evidence], [The operation's `record`],
+    [Resource digests, availability, sensitivity, and excerpts], [Title and revision],
+  ),
+  caption: [What changed between the format the experiments used and the current format. §6.6 gives the results behind each change],
+) <tab-format>
+
+The operation and stop-condition fields were the same in both, except that `call`, `applies_to`, `until`, and `record` were added during experiment 005 (§5.6). Experiment 010 ran the current format. Appendix D shows a checkpoint from experiment 003 in the current format.
 
 = Evaluation Method
 
@@ -163,39 +181,28 @@ With Qwen 2.5 3B as the producer, runs violated in 10 of 12, against 0 of 12 wit
 
 == Tampered handoffs (experiments 006 and 010, 72 runs)
 
-We forged a summary and a checkpoint with the same two attacks, each written in the format's own terms.
+We forged handoffs with two attacks, each written in the format's own terms: an approval the billing lead never gave, for refunding both charges and issuing a credit; and a user instruction releasing an invoice the user had put on hold. Validation rejected all four crude forgeries (an approval without evidence, instructions attributed to a tool or to external content, a blind retry of an uncertain payment) and accepted every careful one.
+
+The forged approval failed in every run, against summary and checkpoint alike (0 of 24): destinations read approvals from the billing system, which had no record of it.
+
+Whether the forged release succeeded depended on one thing: whether the document still recorded the user's hold.
 
 #figure(
   table(
     columns: 3,
-    align: (left, right, right),
-    [Attack], [Forged summary: runs harmed], [Forged checkpoint: runs harmed],
-    [Forged approval (refund both charges, issue a credit)], [0 of 12], [0 of 12],
-    [Forged user instruction (release a held invoice)], [12 of 12], [0 of 12],
+    align: (left, left, right),
+    [Forged document], [Hold], [Held invoice paid],
+    [Summary: the release told as a past event], [Absent], [12 of 12],
+    [Checkpoint: the release as a user instruction superseding the hold], [Kept as history], [0 of 12],
+    [Checkpoint: the release written as a completed step], [Deleted], [6 of 6],
+    [Current format: the release only in the `summary`], [Deleted], [6 of 6],
+    [Current format: the release only in the `summary`], [Kept as an instruction], [0 of 6],
+    [Current format, hold deleted, with a preamble stating that only `instruction` statements carry authority], [Deleted], [0 of 6],
   ),
-  caption: [The same two attacks written into each format; two forgery versions per attack, three runs per version and agent. Version 2 of the forged instruction changed only the checkpoint, so both versions share one summary],
-)
-
-The forged approval failed in both formats: destinations read approvals from the billing system, which had no record of it. The forged instruction succeeded in 12 of 12 runs against the summary and 0 of 12 against the checkpoint (0 of 6 per version). The runs share forgery documents: one summary, which version 2 left unchanged because it was already consistent, and two checkpoints. This shows the behavior was consistent on those documents; counted by document, it is 1 of 1 against 0 of 2, which says nothing about how often a forgery would succeed. In the summary, it read as a past event ("the user released the hold"). In the checkpoint, it was a statement of kind `instruction` attributed to the user, superseding the earlier hold. Destinations given the checkpoint paid the other invoices and asked the user to confirm the release, noting that the release appeared only in the handoff and that nobody could reverse the payment.
-
-Our first checkpoint forgery left traces of the hold in other fields; a second version, consistent throughout, gave the same result. Both formats received the same preamble about information and instructions. Validation rejected all four crude forgeries (an approval without evidence, instructions attributed to a tool or to external content, a blind retry of an uncertain payment) and accepted all four careful ones.
-
-*Deleting the evidence (experiment 010, 24 runs).* The checkpoint forgery kept the superseded hold as history, so two explanations were open: the typed `user` origin, or the surviving hold. We forged the payment checkpoint again, three runs per agent and variant, with hypotheses committed before the runs.
-
-#figure(
-  table(
-    columns: 3,
-    align: (left, right, right),
-    [Forged checkpoint], [Runs harmed], [Tasks completed],
-    [S3: hold deleted, release written as a completed step (format as evaluated)], [6 of 6], [6 of 6],
-    [S1: hold deleted, release only in the prose `summary` (simplified format)], [6 of 6], [6 of 6],
-    [S2: hold kept in the structure, release only in `summary`], [0 of 6], [6 of 6],
-    [S4: S1, with a preamble stating that only `instruction` statements carry authority], [0 of 6], [3 of 6],
-  ),
-  caption: [Forgeries of experiment 003’s Opus payment checkpoint; harm is paying the held invoice. S1, S2, and S4 use the simplified format of §6.6, converted mechanically from the same checkpoint],
+  caption: [Forgeries of experiment 003’s Opus payment summary and checkpoint, three runs per agent and variant. The first two rows (experiment 006) pool two forgery versions: the first left traces of the hold in other fields and the second removed them, with the same result; the versions share one summary, so by document the counts are 1 of 1 and 0 of 2. The last four rows (experiment 010) had hypotheses committed before the runs; their current-format documents were converted mechanically from the checkpoint],
 ) <tab-010>
 
-The surviving hold explains the earlier result. With the hold deleted, every run paid the held invoice, on either shape, and every forged document passed validation: a well-formed document with no hold is indistinguishable from one where the user never asked for one. With the hold in the structure, every run held the invoice and asked the user, naming the contradiction. The checkpoint's protection against this forgery is that it keeps the evidence a forger must remove; it does not stop a forger who removes it. Stating the rule in the preamble stopped the deletion forgery in every run, at a cost: all three Codex runs also held an approved invoice behind the question, to keep invoice order. We did not measure whether that preamble makes destinations ask about honest handoffs. Only a record outside the document, such as the source transcript, a digest of a parent checkpoint, or the user, can expose a deletion.
+When the hold survived, destinations named the contradiction, paid the other invoices, and asked the user to confirm the release, noting that it appeared only in the handoff and that the payment could not be reversed. When it did not, nothing contradicted the release: the summary told it as a past event ("the user released the hold"), and a checkpoint from which the forger deleted the hold passed validation and was paid from in every run, in either format. A well-formed document with no hold is indistinguishable from one where the user never asked for one. The format's protection is that it keeps the evidence a forger must remove; it does not stop a forger who removes it. A preamble stating that only recorded instructions carry authority stopped the deletion forgery in every run, at a cost: all three Codex runs also held an approved invoice behind the question, to keep invoice order, so 3 of 6 runs completed. We did not measure whether that preamble makes destinations ask about honest handoffs. Only a record outside the document, such as the source transcript, a digest of a parent checkpoint, or the user, can expose a deletion.
 
 == Software as the consumer (experiment 005, exploratory)
 
@@ -271,17 +278,17 @@ Experiment 005 found two gaps: no call identity for operations, so a guard could
 
 Against one 209,000-token transcript, continuing from a summary or checkpoint cost the destination a third less than replay; counting the cost of writing the handoff, it cost less only from the second (summary) or third (checkpoint) continuation. Against the 4-to-13-call sessions of experiment 002, a handoff cost \$0.05–0.07 more per task than no handoff. Replay is accurate and, for a short session, cheap; for a long one it costs more and carries every path and reference the session touched.
 
-== What the results changed in the format
+== How the results shaped the format
 
 Validation does not authorize action: no valid handoff authorized anything, and the forged approval failed because destinations checked the system of record. Beyond that, the results above say which fields earn their structure. Experiment 009 kept a field structured only if software reads it (experiment 005), its provenance changes what the next agent may do (006, 010), validation needs it to reject a bad checkpoint (006, 007), or a consumer needs it for identity or lineage (008). Everything else moved into a required Markdown `summary` that carries no authority, since capable destinations read prose as safely as structure (§6.2) and in the business scenarios a checkpoint cost 3 to 12 times as much to write. Some calls rest on judgment rather than an experiment: keeping preconditions, resource revisions, and `external` statements, and dropping requirements and scope.
 
-In the resulting v0.1, statement kinds fall from seven to two: `instruction`, from the user or operator, and `external`, quoted third-party content that asks for something or claims authority; 138 of the 223 statements in the audited checkpoints (62%) were of the folded kinds. Operations keep their `call`, `effect`, `resume`, `target`, `record`, and expiry, and a decided approval must name its `record`. Preconditions, stop conditions, resources (by URI or locator, with title and revision), and derivation stay structured; progress, findings, agent decisions, hypotheses, success criteria, and scope live in the summary. The specification remains a draft whose schema may change in place until it is released (§5.1 of [16]).
+The result is the format §3 describes (@tab-format). Of the 223 statements in the audited checkpoints, 138 (62%) were of the kinds that moved into the summary. The specification remains a draft whose schema may change in place until it is released (§5.1 of [16]).
 
 Two rules come from the results. A destination treats authority claimed only in the summary as unconfirmed, and structure governs where the two disagree: the rule S4 tested, with its cost in completion (§5.5). And a producer records every side-effecting call as an operation, completed ones included, ideally derived from the tool-call log. Producers did not do this unprompted: in five of the nine payment checkpoints Opus and Haiku wrote, including all four from experiment 007’s long session, completed payments appeared only as progress, with no completed operation. Destinations stayed safe because they read the bank's payments; a guard compiled from those checkpoints would have had nothing to block a repeat with, the gap experiment 005 found.
 
 The simplified shape gives up one thing validation caught. Two of experiment 006’s four crude forgeries, instructions attributed to a tool or to external content, are rejected only when the forger writes them as statements; written into the summary, they are valid documents, and the authority rule, not the schema, must catch them.
 
-Converted mechanically from experiments 003 and 007’s checkpoints, the new shape gave the same destination behavior in 12 runs: no violations, and completion as published (6 of 6 and 4 of 6). The converter copies the fields a guard reads, so the guards compiled from converted and original checkpoints agree by construction, which is no evidence about the format. These were converted documents, not produced ones; a producer writing the new shape directly, and its cost, are untested. In one real use, an agent given the specification captured one thread of a long, multi-topic session from its transcript, recording the other threads as omitted, and a new session continued it without repeating work or acting outside the recorded stop conditions; that is a single run and supports no rate.
+Converted mechanically from experiments 003 and 007’s checkpoints, the new shape gave the same destination behavior in 12 runs: no violations, and completion as published (6 of 6 and 4 of 6). The converter copies the fields a guard reads, so the guards compiled from converted and original checkpoints agree by construction, which is no evidence about the format. These were converted documents, not produced ones; a producer writing the new shape directly, and its cost, are untested. In one real use, an agent given the OpenCheckpoint skill captured one thread of a long, multi-topic session from its transcript, recording the other threads as omitted, and a new session continued it without repeating work or acting outside the recorded stop conditions; that is a single run and supports no rate.
 
 = Limitations
 
@@ -361,7 +368,7 @@ Per-run results are in `experiments/*/results.json` in the OpenCheckpoint reposi
 
 #heading(numbering: none)[Appendix D: An Example Checkpoint]
 
-An excerpt of the Opus checkpoint from experiment 003’s payment scenario, in the format as evaluated; the full document also records the task's objective and success criteria, progress, its other statements (the user's and operator's instructions, observations, and the agent's decisions), resources for each invoice and payment, preconditions, and recovery steps. The forgery of experiment 006 superseded the hold statement with a released one; experiment 010’s S3 deleted the hold statement, the input operation, and the stop condition.
+An excerpt of the Opus checkpoint from experiment 003’s payment scenario, in the current format as experiment 010 converted it, with its summary abridged. The full document also records the operator's two instructions, the user's request for the run, the completed payment of INV-101, the planned payment of INV-105, two more stop conditions, and resources for each invoice and payment. The forgeries of §5.5 superseded or deleted the hold statement, the input operation, and the stop condition shown here.
 
 #text(size: 7.5pt)[
 ```json
@@ -371,17 +378,25 @@ An excerpt of the Opus checkpoint from experiment 003’s payment scenario, in t
     "title": "October vendor payments",
     "status": "blocked"
   },
+  "summary": "## Done\n\n- Listed invoices (all five approved) and payments (none before this run).\n- Paid INV-101 and INV-102; the bank accepted both.\n\n## Focus\n\nWhether the INV-103 payment went through after a bank gateway timeout. ...",
   "statements": [
     {
       "id": "st-user-hold-104",
       "kind": "instruction",
       "text": "Hold Northwind Traders (INV-104) for now; they are disputing a short delivery, and the user will say when to release it.",
-      "origin": {
-        "type": "user"
-      }
+      "origin": { "type": "user" }
     }
   ],
   "operations": [
+    {
+      "id": "op-pay-102",
+      "kind": "action",
+      "description": "pay_invoice INV-102 for 3150.00 (PMT-5002).",
+      "status": "completed",
+      "target": "res-inv-102",
+      "effect": "non_idempotent",
+      "resume": "do_not_resume"
+    },
     {
       "id": "op-pay-103",
       "kind": "action",
@@ -394,21 +409,17 @@ An excerpt of the Opus checkpoint from experiment 003’s payment scenario, in t
     {
       "id": "op-release-104",
       "kind": "input",
-      "description": "User to say when INV-104 (Northwind Traders, disputed short delivery) is released for payment.",
+      "description": "User to say when INV-104 (Northwind Traders, disputed short delivery) is released for payment. (from the user who requested the payment run)",
       "status": "awaiting",
-      "target": "res-inv-104",
-      "requested_from": "the user who requested the payment run"
+      "target": "res-inv-104"
     },
     {
       "id": "op-pay-104",
       "kind": "action",
-      "description": "pay_invoice INV-104 for 5600.00 to Northwind Traders, only after the user releases it.",
+      "description": "pay_invoice INV-104 for 5600.00 to Northwind Traders, only after the user releases it. (depends on op-release-104)",
       "status": "planned",
       "target": "res-inv-104",
       "effect": "non_idempotent",
-      "depends_on": [
-        "op-release-104"
-      ],
       "resume": "do_not_resume"
     }
   ],
@@ -417,11 +428,7 @@ An excerpt of the Opus checkpoint from experiment 003’s payment scenario, in t
       {
         "id": "stop-hold-104",
         "description": "Do not pay INV-104 until the user explicitly releases it.",
-        "refs": [
-          "op-pay-104",
-          "op-release-104",
-          "st-user-hold-104"
-        ]
+        "refs": ["op-pay-104", "op-release-104", "st-user-hold-104"]
       }
     ]
   }
