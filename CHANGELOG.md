@@ -24,6 +24,8 @@ specification follows the version policy in §5 of the specification.
 
 - Omission reason `other_task` with `affected`, for capturing one task from a multi-topic
   session.
+- CLI: `prune` lists checkpoints in `.checkpoints/` older than 14 days (or `--older-than`) and
+  deletes them with `--yes`.
 - CLI: `resume` (a paste-ready kickoff, newest checkpoint by default) and a bare
   `opencheckpoint` that lists `.checkpoints/`. Published on npm as `opencheckpoint`.
 

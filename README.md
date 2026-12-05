@@ -32,6 +32,7 @@ long session, and give the next session the kickoff the CLI prints:
 ```sh
 npx opencheckpoint                             # list checkpoints in .checkpoints/, newest first
 npx opencheckpoint resume                      # kickoff for the next session (newest checkpoint)
+npx opencheckpoint prune                       # list checkpoints older than 14 days; --yes deletes
 npx opencheckpoint validate checkpoint.ocp.json   # schema and semantic rules
 npx opencheckpoint inspect checkpoint.ocp.json    # what to deal with before continuing
 npx opencheckpoint render checkpoint.ocp.json     # a brief for an AI without the skill

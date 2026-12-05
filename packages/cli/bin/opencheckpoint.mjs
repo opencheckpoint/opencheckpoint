@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { check } from "../lib/check.mjs";
 import { inspect, formatInspection } from "../lib/inspect.mjs";
@@ -12,6 +12,9 @@ const USAGE = `Usage: opencheckpoint [command] [file] [options]
 Commands:
   (none)                                       List the checkpoints in .checkpoints/, newest first.
   resume [file]                                A kickoff to paste into the next session.
+  prune [--older-than <age>] [--yes]           Delete checkpoints in .checkpoints/ older than
+                                               <age> (default 14d; also h, w). Lists them
+                                               without --yes.
   validate <file> [--parent <file>] [--json]   Check the schema and the semantic rules.
   inspect <file> [--json]                      What to deal with before continuing.
   render <file>                                A brief for an AI with no OpenCheckpoint support.
@@ -30,6 +33,62 @@ function listCheckpoints() {
     .map((f) => ({ path: join(DIR, f), mtime: statSync(join(DIR, f)).mtimeMs }))
     .sort((a, b) => b.mtime - a.mtime)
     .map((f) => f.path);
+}
+
+// "14d", "36h", "2w", or a bare number of days, in milliseconds.
+function parseAge(text) {
+  const m = /^(\d+(?:\.\d+)?)([hdw]?)$/.exec(text ?? "");
+  if (!m) return undefined;
+  return Number(m[1]) * { h: 3600e3, d: 86400e3, w: 604800e3 }[m[2] || "d"];
+}
+
+// Checkpoints older than the given age, judged by created_at. Files that cannot be read, or have
+// no created_at, are reported and never deleted.
+function prune(args) {
+  const ageText = option(args, "--older-than") ?? "14d";
+  const yes = args.includes("--yes");
+  const age = parseAge(ageText);
+  if (!age) {
+    console.error(
+      `opencheckpoint: --older-than takes an age like 14d, 36h, or 2w, not "${ageText}"`,
+    );
+    process.exit(2);
+  }
+  const now = Date.now();
+  const old = [];
+  const skipped = [];
+  for (const path of listCheckpoints()) {
+    let d;
+    try {
+      d = JSON.parse(readFileSync(path, "utf8"));
+    } catch {
+      skipped.push(`${path}  (unreadable)`);
+      continue;
+    }
+    const created = Date.parse(d.created_at);
+    if (Number.isNaN(created)) {
+      skipped.push(`${path}  (no created_at)`);
+      continue;
+    }
+    if (now - created <= age) continue;
+    const days = Math.floor((now - created) / 86400e3);
+    const label = d.task?.title ?? d.task?.objective ?? "";
+    old.push({ path, line: `${path}  ${label} (${d.task?.status ?? "?"}), ${days} days old` });
+  }
+  if (!old.length) console.log(`No checkpoints in ${DIR}/ older than ${ageText}.`);
+  else if (!yes) {
+    console.log(`Would delete ${old.length} checkpoint(s) older than ${ageText}:`);
+    for (const o of old) console.log(`  ${o.line}`);
+    console.log(`\nRun again with --yes to delete them.`);
+  } else {
+    for (const o of old) unlinkSync(o.path);
+    console.log(`Deleted ${old.length} checkpoint(s) older than ${ageText}:`);
+    for (const o of old) console.log(`  ${o.line}`);
+  }
+  if (skipped.length) {
+    console.log(`\nNot touched (cannot tell their age):`);
+    for (const s of skipped) console.log(`  ${s}`);
+  }
 }
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -76,6 +135,7 @@ function main(argv) {
     console.log(`\nTo continue the newest: npx -y opencheckpoint resume`);
     return;
   }
+  if (command === "prune") return prune(args);
   if (command === "resume" && !file) {
     file = listCheckpoints()[0];
     if (!file) {
