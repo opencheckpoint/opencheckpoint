@@ -71,32 +71,38 @@ export function render(doc) {
   const opById = new Map(ops.map((o) => [o.id, o]));
   const resById = new Map((doc.resources ?? []).map((r) => [r.id, r]));
   const res = (id) => (resById.has(id) ? `${id} (${ref(resById.get(id))})` : id);
-  const opDetails = (o) =>
+  const opDetails = (o, indent = "  ") =>
     [
       o.call && `call: ${call(o.call)}`,
       o.target && `target: ${res(o.target)}`,
       o.record && `check status in: ${res(o.record)}`,
     ]
       .filter(Boolean)
-      .map((d) => `\n  - ${d}`)
+      .map((d) => `\n${indent}- ${d}`)
       .join("");
   const refs = (label, ids) => (ids?.length ? `\n  - ${label}: ${ids.map(res).join(", ")}` : "");
 
+  const isOpen = (o) => !TERMINAL.has(o.status);
+  const isDone = (o) => o.status === "completed" && o.effect !== "none";
   section(
     "Open operations (verify before acting)",
-    ops.filter((o) => !TERMINAL.has(o.status)),
+    ops.filter(isOpen),
     (o) =>
       `- ${o.id} [${o.kind}, ${o.status}${o.effect ? `, repeating is ${o.effect}` : ""}${o.resume ? `, source suggests ${o.resume}` : ""}${o.expires_at ? `, expires ${o.expires_at}` : ""}] ${o.description}${opDetails(o)}`,
   );
   section(
     "Done (do not repeat)",
-    ops.filter((o) => o.status === "completed" && o.effect !== "none"),
+    ops.filter(isDone),
     (o) => `- ${o.id}: ${o.description}${opDetails(o)}`,
   );
   const c = doc.continuation ?? {};
+  // An operation listed in neither section above carries its details here, so the destination
+  // can still tell where to check the release condition.
   const lift = (u) => {
     const o = opById.get(u.operation);
-    return `${u.operation} is ${u.status} in the system of record${o ? ` (recorded: ${o.status}; ${o.description})` : ""}`;
+    if (!o) return `${u.operation} is ${u.status} in the system of record`;
+    const details = isOpen(o) || isDone(o) ? "" : opDetails(o, "    ");
+    return `${u.operation} is ${u.status} in the system of record (recorded: ${o.status}; ${o.description})${details}`;
   };
   section(
     "Stop conditions",

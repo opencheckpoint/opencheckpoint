@@ -151,6 +151,23 @@ test("materially different structured controls render differently", () => {
   }
 });
 
+// A rejected operation appears in neither operation section, so its release condition must carry
+// the record where it is checked.
+test("a release condition on a terminal operation renders its record", () => {
+  const base = structuredClone(load("valid/call-and-release.json"));
+  base.operations[1].status = "rejected";
+  base.resources.push({
+    id: "r-approval-2",
+    locator: { system: "billing", type: "refund_approval", key: "RA-2000" },
+  });
+  const other = structuredClone(base);
+  other.operations[1].record = "r-approval-2";
+  assert.equal(check(base).level, "ok");
+  assert.equal(check(other).level, "ok");
+  assert.match(render(base), /check status in: r-approval \(billing refund_approval RA-1192\)/);
+  assert.notEqual(render(other), render(base));
+});
+
 test("render names the affected resources of other tasks", () => {
   const doc = structuredClone(load("valid/call-and-release.json"));
   doc.derivation = {
