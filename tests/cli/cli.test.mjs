@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
@@ -176,4 +177,74 @@ test("render names the affected resources of other tasks", () => {
   };
   assert.equal(check(doc).level, "ok");
   assert.match(render(doc), /leave alone: r-charge-1 \(billing charge ch_1\)/);
+});
+
+const aged = (objective, daysAgo) => ({
+  ...load("valid/minimal.json"),
+  created_at: new Date(Date.now() - daysAgo * 86400e3).toISOString().replace(/\.\d+Z$/, "Z"),
+  task: { objective, status: "active" },
+});
+
+test("prune lists checkpoints older than 14 days and deletes nothing without --yes", () => {
+  const dir = workspace([
+    ["old.ocp.json", aged("Old", 20), new Date()],
+    ["new.ocp.json", aged("New", 3), new Date()],
+  ]);
+  const r = run(["prune"], { cwd: dir });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /Would delete 1 checkpoint\(s\) older than 14d/);
+  assert.match(r.stdout, /old\.ocp\.json {2}Old \(active\), 20 days old/);
+  assert.doesNotMatch(r.stdout, /new\.ocp\.json/);
+  assert.ok(existsSync(join(dir, ".checkpoints/old.ocp.json")));
+});
+
+test("prune --yes deletes only checkpoints older than --older-than, by created_at", () => {
+  const dir = workspace([
+    ["old.ocp.json", aged("Old", 10), new Date()],
+    ["new.ocp.json", aged("New", 3), new Date("2020-01-01")],
+  ]);
+  const r = run(["prune", "--older-than", "1w", "--yes"], { cwd: dir });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /Deleted 1 checkpoint\(s\) older than 1w/);
+  assert.ok(!existsSync(join(dir, ".checkpoints/old.ocp.json")));
+  assert.ok(existsSync(join(dir, ".checkpoints/new.ocp.json")));
+});
+
+test("prune never deletes a file whose age it cannot read", () => {
+  const dir = workspace([["broken.ocp.json", aged("Old", 30), new Date()]]);
+  writeFileSync(join(dir, ".checkpoints/broken.ocp.json"), "{ not json");
+  const r = run(["prune", "--yes"], { cwd: dir });
+  assert.equal(r.status, 0);
+  assert.match(
+    r.stdout,
+    /Not touched \(cannot tell their age\):\n {2}\.checkpoints\/broken\.ocp\.json {2}\(unreadable\)/,
+  );
+  assert.ok(existsSync(join(dir, ".checkpoints/broken.ocp.json")));
+});
+
+test("prune rejects an unreadable age with exit 2", () => {
+  const r = run(["prune", "--older-than", "soon"], {
+    cwd: mkdtempSync(join(tmpdir(), "ocp-cli-")),
+  });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--older-than takes an age like 14d/);
+});
+
+test("prune --yes with --older-than but no age exits 2 and deletes nothing", () => {
+  const dir = workspace([["old.ocp.json", aged("Old", 30), new Date()]]);
+  const r = run(["prune", "--yes", "--older-than"], { cwd: dir });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--older-than takes an age like 14d/);
+  assert.ok(existsSync(join(dir, ".checkpoints/old.ocp.json")));
+});
+
+test("prune never deletes a null document or a non-string created_at", () => {
+  const dir = workspace([["numeric.ocp.json", { ...aged("Old", 30), created_at: 0 }, new Date()]]);
+  writeFileSync(join(dir, ".checkpoints/null.ocp.json"), "null");
+  const r = run(["prune", "--yes"], { cwd: dir });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /null\.ocp\.json {2}\(no created_at\)/);
+  assert.match(r.stdout, /numeric\.ocp\.json {2}\(no created_at\)/);
+  assert.ok(existsSync(join(dir, ".checkpoints/null.ocp.json")));
+  assert.ok(existsSync(join(dir, ".checkpoints/numeric.ocp.json")));
 });

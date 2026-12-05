@@ -24,6 +24,8 @@ npx opencheckpoint resume checkpoint.json     # the same, from a given file
 npx opencheckpoint validate checkpoint.json   # schema and semantic rules; exits 1 if invalid
 npx opencheckpoint inspect checkpoint.json    # what to deal with before continuing
 npx opencheckpoint render checkpoint.json     # a brief for an AI without the skill
+npx opencheckpoint prune                      # list checkpoints older than 14 days; --yes deletes them
+npx opencheckpoint prune --older-than 2d --yes   # delete those older than 2 days (also h, w)
 ```
 
 The MCP server, the validator page, and the libraries are on the [roadmap](../project/roadmap/).
@@ -85,14 +87,14 @@ through its own configuration: a skill, an MCP server's tool descriptions, or na
 
 ## The pieces
 
-| Piece                        | For                                            | What it does                                                                                                                                                                                                    |
-| ---------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Skill** (available)        | Any agent that supports skills                 | Teaches the agent the capture and restore procedures, and uses the CLI or MCP tools when they are available. Works mid-conversation with nothing else installed.                                                |
-| **MCP server**               | Anyone using an MCP host                       | Tools to create, validate, list, fetch, and fork checkpoints. When both AIs connect to the same server, it also moves checkpoints between them.                                                                 |
-| **CLI** (available)          | Developers, CI, and coding agents with a shell | Lists `.checkpoints/`; `resume` (a kickoff for the next session), `validate`, `inspect` (what to deal with before continuing), and `render` (a delimited, provenance-labelled brief for an AI with no support). |
-| **Validator page**           | Anyone with a browser                          | Paste a checkpoint, see the validation result and a readable summary. Runs entirely in the browser.                                                                                                             |
-| **SDKs**                     | Developers of agent runtimes and applications  | Parse, validate, build, and inspect checkpoints in code. The MCP server and validator page will build on the TypeScript SDK. Runtimes use an SDK for application-assisted capture and native restore.           |
-| **Specification and schema** | Implementers                                   | The format itself.                                                                                                                                                                                              |
+| Piece                        | For                                            | What it does                                                                                                                                                                                                                                      |
+| ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Skill** (available)        | Any agent that supports skills                 | Teaches the agent the capture and restore procedures, and uses the CLI or MCP tools when they are available. Works mid-conversation with nothing else installed.                                                                                  |
+| **MCP server**               | Anyone using an MCP host                       | Tools to create, validate, list, fetch, and fork checkpoints. When both AIs connect to the same server, it also moves checkpoints between them.                                                                                                   |
+| **CLI** (available)          | Developers, CI, and coding agents with a shell | Lists `.checkpoints/`; `resume` (a kickoff for the next session), `prune` (delete old checkpoints), `validate`, `inspect` (what to deal with before continuing), and `render` (a delimited, provenance-labelled brief for an AI with no support). |
+| **Validator page**           | Anyone with a browser                          | Paste a checkpoint, see the validation result and a readable summary. Runs entirely in the browser.                                                                                                                                               |
+| **SDKs**                     | Developers of agent runtimes and applications  | Parse, validate, build, and inspect checkpoints in code. The MCP server and validator page will build on the TypeScript SDK. Runtimes use an SDK for application-assisted capture and native restore.                                             |
+| **Specification and schema** | Implementers                                   | The format itself.                                                                                                                                                                                                                                |
 
 ## Without the skill
 
