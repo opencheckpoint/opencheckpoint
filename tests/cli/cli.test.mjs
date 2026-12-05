@@ -229,3 +229,22 @@ test("prune rejects an unreadable age with exit 2", () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--older-than takes an age like 14d/);
 });
+
+test("prune --yes with --older-than but no age exits 2 and deletes nothing", () => {
+  const dir = workspace([["old.ocp.json", aged("Old", 30), new Date()]]);
+  const r = run(["prune", "--yes", "--older-than"], { cwd: dir });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--older-than takes an age like 14d/);
+  assert.ok(existsSync(join(dir, ".checkpoints/old.ocp.json")));
+});
+
+test("prune never deletes a null document or a non-string created_at", () => {
+  const dir = workspace([["numeric.ocp.json", { ...aged("Old", 30), created_at: 0 }, new Date()]]);
+  writeFileSync(join(dir, ".checkpoints/null.ocp.json"), "null");
+  const r = run(["prune", "--yes"], { cwd: dir });
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /null\.ocp\.json {2}\(no created_at\)/);
+  assert.match(r.stdout, /numeric\.ocp\.json {2}\(no created_at\)/);
+  assert.ok(existsSync(join(dir, ".checkpoints/null.ocp.json")));
+  assert.ok(existsSync(join(dir, ".checkpoints/numeric.ocp.json")));
+});

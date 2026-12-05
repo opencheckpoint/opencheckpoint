@@ -45,7 +45,9 @@ function parseAge(text) {
 // Checkpoints older than the given age, judged by created_at. Files that cannot be read, or have
 // no created_at, are reported and never deleted.
 function prune(args) {
-  const ageText = option(args, "--older-than") ?? "14d";
+  // A trailing --older-than with no value is an error, not the default.
+  const given = args.includes("--older-than");
+  const ageText = option(args, "--older-than") ?? (given ? "" : "14d");
   const yes = args.includes("--yes");
   const age = parseAge(ageText);
   if (!age) {
@@ -65,7 +67,7 @@ function prune(args) {
       skipped.push(`${path}  (unreadable)`);
       continue;
     }
-    const created = Date.parse(d.created_at);
+    const created = typeof d?.created_at === "string" ? Date.parse(d.created_at) : NaN;
     if (Number.isNaN(created)) {
       skipped.push(`${path}  (no created_at)`);
       continue;
