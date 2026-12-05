@@ -11,55 +11,25 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "## Findings, agent decisions, open questions\n\n- s-total: observation (agent; stale): Ledger total for October is $1,284,330.12. (evidence: r-ledger)\n\n## Resources\n\n- r-archive: availability UNAVAILABLE\n\n## Requirements\n\n- req-archive: access read access to the 2025 finance archive (recommended); fallback: Skip the prior-year comparison and say so.",
   "resources": [
     {
       "id": "r-ledger",
-      "kind": "document",
       "uri": "https://sheets.example.com/d/ledger-q4",
-      "revision": "rev-118",
-      "observed_at": "2026-10-19T09:00:00Z",
-      "availability": "available"
+      "revision": "rev-118"
     },
     {
       "id": "r-archive",
-      "kind": "file",
-      "uri": "smb://fileserver.example.internal/finance/archive-2025.zip",
-      "availability": "unavailable"
-    }
-  ],
-  "statements": [
-    {
-      "id": "s-total",
-      "kind": "observation",
-      "text": "Ledger total for October is $1,284,330.12.",
-      "origin": {
-        "type": "agent"
-      },
-      "evidence": ["r-ledger"],
-      "verification": {
-        "state": "stale",
-        "checked_at": "2026-10-19T09:00:00Z",
-        "revalidate": "before_use"
-      }
+      "uri": "smb://fileserver.example.internal/finance/archive-2025.zip"
     }
   ],
   "continuation": {
     "preconditions": [
       {
         "id": "pre-ledger",
-        "description": "Confirm the ledger is still at rev-118, or re-derive s-total.",
-        "refs": ["r-ledger", "s-total"],
-        "on_failure": "degrade"
-      }
-    ],
-    "requirements": [
-      {
-        "id": "req-archive",
-        "kind": "access",
-        "name": "read access to the 2025 finance archive",
-        "necessity": "recommended",
-        "fallback": "Skip the prior-year comparison and say so.",
-        "refs": ["r-archive"]
+        "description": "Confirm the ledger is still at rev-118, or re-derive s-total. (See summary: s-total.)",
+        "on_failure": "degrade",
+        "refs": ["r-ledger"]
       }
     ]
   }

@@ -17,6 +17,8 @@ specification separates five properties, each established by a different party:
 | 5. Continuation success  | Did the destination actually continue correctly?                              | Behavioral evaluation.                              |
 
 Validators report levels 1 and 2 and must not describe a valid document as "safe to resume".
+Validation cannot tell whether the summary is true or whether a producer left something out. It
+can tell whether what the producer did record is consistent.
 
 ## Semantic rules
 
@@ -24,12 +26,12 @@ Some rules are beyond what JSON Schema can check. Each semantic rule has a stabl
 implementation reports a violation the same way:
 
 - **OCP-S001–S009** (errors): unique ids, resolvable references of the right type, no
-  self-parent, no observation timestamps after creation, no open operations on a completed task,
+  self-parent, no `recorded_at` after creation, no open operations on a completed task,
   supersession within a kind, no credentials in URIs, and an `until` that waits for an approval
   only on an approval.
-- **OCP-W001–W004** (warnings): a blocked task that does not say why, an agent observation without
-  evidence, an awaiting operation that already expired, a fork that leaves a side-effecting action
-  unguarded.
+- **OCP-W001, W003, W004** (warnings): a blocked or awaiting-input task with no `awaiting`
+  operation, an awaiting operation that already expired, a fork that leaves a side-effecting
+  action unguarded. OCP-W002 is retired and not reused.
 - **OCP-T001–T002** (between a parent and child): terminal operations stay terminal, and lineage
   and timestamps are consistent.
 
@@ -38,9 +40,8 @@ The authoritative table is in [§8.2 of the specification](../specification/#82-
 ## Unknown extensions
 
 Consumers ignore extension keys they do not understand and preserve them when they write the
-document back out. A producer declares an extension needed to interpret a document as a
-continuation requirement of kind `extension`; a consumer that does not implement a required one
-must not claim full understanding.
+document back out. An extension cannot change the meaning of a core field, so a consumer that
+ignores every extension still reads the core fields correctly.
 
 ## Versions
 

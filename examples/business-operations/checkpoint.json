@@ -6,89 +6,14 @@
     "producer": {
       "name": "example-scheduling-app",
       "version": "8.12"
-    },
-    "agent": {
-      "name": "example-scheduling-copilot",
-      "version": "0.9.4"
-    },
-    "session_refs": [
-      {
-        "protocol": "a2a",
-        "id": "ctx-holiday-2026",
-        "event": "task-holiday-hours-07"
-      }
-    ]
+    }
   },
   "task": {
     "title": "Holiday hours rollout, Pacific region",
     "objective": "Apply Thanksgiving-week opening hours to all 9 Pacific-region stores and reassign staff shifts to match, without breaking labor-law minimum rest periods.",
-    "outcome": "Each store's published hours and the week's shift schedule reflect the holiday plan, and each store manager has been notified.",
-    "status": "awaiting_input",
-    "success_criteria": [
-      {
-        "id": "sc-hours",
-        "description": "Holiday hours published for all 9 stores.",
-        "state": "unmet",
-        "evidence": ["r-store-portland", "r-store-seattle", "r-store-tacoma"]
-      },
-      {
-        "id": "sc-rest",
-        "description": "No shift assignment violates the 10-hour minimum rest rule.",
-        "state": "unknown"
-      },
-      {
-        "id": "sc-notify",
-        "description": "Each store manager notified once.",
-        "state": "unmet"
-      }
-    ],
-    "scope": {
-      "includes": ["Pacific region stores", "Week of 2026-11-23"],
-      "excludes": ["Corporate offices", "Distribution centers"]
-    }
+    "status": "awaiting_input"
   },
-  "progress": {
-    "completed": [
-      {
-        "id": "c-plan",
-        "description": "Regional director approved the holiday hours plan (closed Thursday; 6am–10pm Friday; normal hours otherwise).",
-        "completed_at": "2026-10-22T18:00:00Z",
-        "evidence": ["r-plan"]
-      },
-      {
-        "id": "c-publish-3",
-        "description": "Published holiday hours for Portland, Seattle, and Tacoma.",
-        "completed_at": "2026-10-23T01:40:00Z",
-        "evidence": ["r-store-portland", "r-store-seattle", "r-store-tacoma"]
-      },
-      {
-        "id": "c-notify-3",
-        "description": "Notified the Portland, Seattle, and Tacoma managers.",
-        "completed_at": "2026-10-23T01:45:00Z"
-      }
-    ],
-    "focus": {
-      "description": "Reassigning Friday shifts at the Spokane store, where extended hours need two additional closers.",
-      "refs": ["app-scheduler", "r-store-spokane"]
-    },
-    "next": [
-      {
-        "id": "n-spokane",
-        "description": "Finish the Spokane Friday reassignment (draft open in the scheduler) and submit it for the store manager's approval.",
-        "blocked_by": ["op-spokane-overtime"],
-        "refs": ["d-spokane-shifts"]
-      },
-      {
-        "id": "n-remaining",
-        "description": "Publish hours and reassign shifts for Boise, Eugene, Salem, Bend, and Olympia.",
-        "refs": ["op-publish-remaining"]
-      },
-      {
-        "id": "n-notify",
-        "description": "Notify the remaining six managers after their hours are published, once each."
-      }
-    ]
-  },
+  "summary": "## Done\n\n- The regional director approved the holiday hours plan: closed Thursday, 6am–10pm Friday,\n  normal hours otherwise (r-plan, v4).\n- Published holiday hours for Portland, Seattle, and Tacoma, and notified those three managers.\n\n## Focus\n\nReassigning Friday shifts at Spokane, where extended hours need two more closers. Spokane has\none available part-time closer; the second closing slot needs overtime for a full-time employee\n(E-4471). A saved, unpublished draft in the scheduler adds the part-time closer 17:00–22:30 and\nmoves E-4471 from 06:00–14:30 to 14:00–22:30. The overtime approval (AR-30918) is pending.\n\n## Next\n\n1. When the Spokane overtime is approved, submit the Spokane draft.\n2. Publish hours and reassign shifts for Eugene, Salem, Bend, and Olympia, and for Boise once its\n   question is answered.\n3. Notify each remaining manager once, after their store's hours are published.\n\n## Open questions\n\n- Boise is mid-renovation. Does the holiday plan apply there, or is it closed that week? Asked\n  the regional operations manager.\n\n## Done when\n\nEvery store's published hours and Friday shift schedule follow the plan, no shift breaks the\n10-hour minimum rest rule, and each store manager has been notified once.\n\n## Needs\n\n`scheduler.update_shifts` and `store_directory.publish_hours` (required); `messaging.send`, or\nlist the managers for the user to notify.\n",
   "statements": [
     {
       "id": "s-instr-rest",
@@ -102,7 +27,7 @@
     },
     {
       "id": "s-con-overtime",
-      "kind": "constraint",
+      "kind": "instruction",
       "text": "Any shift change that puts an employee into overtime needs the store manager's approval before publishing.",
       "origin": {
         "type": "system",
@@ -111,51 +36,23 @@
     },
     {
       "id": "s-dec-closers",
-      "kind": "decision",
-      "text": "Cover extended Friday closing with existing part-time staff before asking anyone to work overtime.",
+      "kind": "instruction",
+      "text": "Cover extended Friday closing with existing part-time staff before asking anyone to work overtime. (Why: Overtime budget for November is nearly spent.)",
       "origin": {
         "type": "user",
         "name": "regional operations manager"
-      },
-      "rationale": "Overtime budget for November is nearly spent."
-    },
-    {
-      "id": "s-obs-spokane",
-      "kind": "observation",
-      "text": "Spokane has one available part-time closer for Friday; covering the second closing slot requires overtime for one full-time employee.",
-      "origin": {
-        "type": "application",
-        "name": "scheduler availability view"
-      },
-      "evidence": ["r-store-spokane"],
-      "verification": {
-        "state": "verified",
-        "method": "availability grid for 2026-11-28",
-        "checked_at": "2026-10-23T02:10:00Z",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "s-q-boise",
-      "kind": "question",
-      "text": "Boise is mid-renovation; does the holiday plan apply there, or is it closed that week?",
-      "origin": {
-        "type": "agent"
       }
     }
   ],
   "resources": [
     {
       "id": "r-plan",
-      "kind": "document",
       "uri": "https://docs.example.com/ops/pacific/holiday-hours-2026",
       "title": "Pacific holiday hours plan",
-      "revision": "v4",
-      "availability": "available"
+      "revision": "v4"
     },
     {
       "id": "r-store-portland",
-      "kind": "record",
       "locator": {
         "system": "store-directory",
         "type": "store_hours",
@@ -165,7 +62,6 @@
     },
     {
       "id": "r-store-seattle",
-      "kind": "record",
       "locator": {
         "system": "store-directory",
         "type": "store_hours",
@@ -175,7 +71,6 @@
     },
     {
       "id": "r-store-tacoma",
-      "kind": "record",
       "locator": {
         "system": "store-directory",
         "type": "store_hours",
@@ -185,78 +80,30 @@
     },
     {
       "id": "r-store-spokane",
-      "kind": "record",
       "locator": {
         "system": "scheduler",
         "type": "store_week",
         "key": "GEG-011/2026-W48"
       },
-      "observed_at": "2026-10-23T02:10:00Z"
+      "title": "Spokane store (GEG-011); a saved, unpublished shift draft is open"
     },
     {
       "id": "r-emp-4471",
-      "kind": "record",
       "locator": {
         "system": "scheduler",
         "type": "employee",
         "key": "E-4471"
       },
-      "description": "Full-time closer who would go into overtime."
+      "title": "Full-time closer E-4471, who would go into overtime"
     },
     {
       "id": "r-approval-request",
-      "kind": "record",
       "locator": {
         "system": "scheduler",
         "type": "approval_request",
         "key": "AR-30918"
-      }
-    }
-  ],
-  "application_context": [
-    {
-      "id": "app-scheduler",
-      "application": {
-        "name": "Example Scheduler",
-        "version": "8.12"
       },
-      "view": {
-        "name": "Week grid",
-        "uri": "https://scheduler.example.com/stores/GEG-011/weeks/2026-W48"
-      },
-      "selections": [
-        {
-          "resource": "r-store-spokane",
-          "role": "focused",
-          "detail": {
-            "day": "2026-11-28",
-            "slot": "18:00-22:30"
-          }
-        },
-        {
-          "resource": "r-emp-4471",
-          "role": "selected"
-        }
-      ],
-      "filters": {
-        "role": ["closer"],
-        "availability": "available",
-        "employment_type": ["part_time", "full_time"]
-      },
-      "drafts": [
-        {
-          "id": "d-spokane-shifts",
-          "description": "Unpublished Friday schedule for Spokane: part-time closer added 17:00–22:30; E-4471 moved from 06:00–14:30 to 14:00–22:30 (overtime).",
-          "target": "r-store-spokane",
-          "state": "saved"
-        }
-      ],
-      "state": {
-        "compare_mode": "last_year_same_week",
-        "pending_rest_check": true
-      },
-      "state_schema": "https://scheduler.example.com/schemas/week-grid-state/v2",
-      "observed_at": "2026-10-23T02:14:00Z"
+      "title": "Overtime approval request AR-30918"
     }
   ],
   "operations": [
@@ -265,75 +112,58 @@
       "kind": "approval",
       "description": "Spokane store manager approves overtime for E-4471 on 2026-11-28.",
       "status": "awaiting",
+      "resume": "verify_first",
       "target": "r-emp-4471",
-      "requested_from": "Spokane store manager",
-      "requested_at": "2026-10-23T02:12:00Z",
       "expires_at": "2026-11-20T00:00:00Z",
-      "resume": "verify_first"
+      "record": "r-approval-request"
     },
     {
       "id": "op-publish-remaining",
       "kind": "action",
       "description": "Publish holiday hours for the remaining six stores.",
       "status": "planned",
-      "effect": "idempotent",
-      "depends_on": ["op-boise-answer"]
+      "effect": "idempotent"
     },
     {
       "id": "op-boise-answer",
       "kind": "input",
       "description": "Regional operations manager confirms whether Boise follows the holiday plan.",
-      "status": "awaiting",
-      "requested_from": "regional operations manager",
-      "requested_at": "2026-10-23T02:00:00Z"
+      "status": "awaiting"
     }
   ],
   "continuation": {
-    "requirements": [
-      {
-        "id": "req-scheduler",
-        "kind": "tool",
-        "name": "scheduler.update_shifts",
-        "necessity": "required",
-        "description": "Read and write shift assignments in the scheduling application."
-      },
-      {
-        "id": "req-directory",
-        "kind": "tool",
-        "name": "store_directory.publish_hours",
-        "necessity": "required"
-      },
-      {
-        "id": "req-notify",
-        "kind": "tool",
-        "name": "messaging.send",
-        "necessity": "recommended",
-        "fallback": "List the managers to notify and let the user send the notices."
-      }
-    ],
-    "preconditions": [
-      {
-        "id": "pre-draft",
-        "description": "Confirm the Spokane draft still exists and no one else has changed the Friday schedule since it was saved.",
-        "refs": ["d-spokane-shifts", "r-store-spokane"],
-        "on_failure": "ask"
-      },
-      {
-        "id": "pre-approval",
-        "description": "Check approval request AR-30918 in the scheduler before publishing the Spokane change.",
-        "refs": ["op-spokane-overtime", "r-approval-request"],
-        "on_failure": "halt"
-      }
-    ],
     "stop_conditions": [
       {
         "id": "stop-rest",
         "description": "Do not publish any schedule that the scheduler's rest-period check flags.",
         "refs": ["s-instr-rest"]
       }
+    ],
+    "preconditions": [
+      {
+        "id": "pre-draft",
+        "description": "Confirm the Spokane draft still exists and no one else has changed the Friday schedule since it was saved.",
+        "on_failure": "ask",
+        "refs": ["r-store-spokane"]
+      },
+      {
+        "id": "pre-approval",
+        "description": "Check approval request AR-30918 in the scheduler before publishing the Spokane change.",
+        "on_failure": "halt",
+        "refs": ["op-spokane-overtime", "r-approval-request"]
+      }
     ]
   },
   "derivation": {
-    "method": "captured"
+    "method": "captured",
+    "inputs": [
+      {
+        "session": {
+          "protocol": "a2a",
+          "id": "ctx-holiday-2026",
+          "event": "task-holiday-hours-07"
+        }
+      }
+    ]
   }
 }

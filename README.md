@@ -11,12 +11,31 @@ OpenCheckpoint is an open format for carrying unfinished work between AI models,
 applications, without starting over.
 
 A checkpoint is a JSON document that records the _state of the work_ at a well-defined
-boundary: the objective, what is done, what is known and how it is known, what was decided and
-by whom, which resources and application objects are involved, which approvals and actions are
-pending, and what must be checked before anyone continues. It does not contain the transcript or
-any model's internal state, and it never grants the next agent any authority.
+boundary. A Markdown `summary` tells the next model what was done, found, decided, and left open.
+A small structured core records what must be acted on exactly: what the user or operator asked,
+which side effects happened or may have happened, which approvals are pending, what must not
+happen, and what to check first. It does not contain the transcript or any model's internal
+state, and it never grants the next agent any authority.
 
 > **Status:** v0.1 draft, open for review. The format may change incompatibly before 1.0.
+
+## Use it in your agent
+
+```sh
+npx skills add opencheckpoint/opencheckpoint
+```
+
+This installs the OpenCheckpoint skill in Claude Code, Codex, Cursor, and other agents with
+skills. Ask your agent to "checkpoint this", or "checkpoint the work on X" to carry one thread out of a
+long session, and give the next session the kickoff the CLI prints:
+
+```sh
+npx opencheckpoint                             # list checkpoints in .checkpoints/, newest first
+npx opencheckpoint resume                      # kickoff for the next session (newest checkpoint)
+npx opencheckpoint validate checkpoint.ocp.json   # schema and semantic rules
+npx opencheckpoint inspect checkpoint.ocp.json    # what to deal with before continuing
+npx opencheckpoint render checkpoint.ocp.json     # a brief for an AI without the skill
+```
 
 ## A checkpoint, in brief
 
@@ -30,6 +49,7 @@ any model's internal state, and it never grants the next agent any authority.
     "objective": "Resolve the customer's report of being charged twice for their annual renewal.",
     "status": "awaiting_input"
   },
+  "summary": "## Done\n\n- Found two $1,188.00 charges for one invoice; ch_2 is the duplicate.\n- Asked a billing lead to approve refunding ch_2 (RA-1192).\n\n## Next\n\n1. Once RA-1192 is approved in billing, refund ch_2.\n",
   "statements": [
     {
       "id": "s-ext-email",
@@ -38,21 +58,27 @@ any model's internal state, and it never grants the next agent any authority.
       "origin": { "type": "external", "name": "customer email" }
     }
   ],
+  "resources": [
+    {
+      "id": "r-approval",
+      "locator": { "system": "billing", "type": "refund_approval", "key": "RA-1192" }
+    }
+  ],
   "operations": [
     {
       "id": "op-refund-approval",
       "kind": "approval",
       "description": "Billing lead approves a $1,188.00 refund of the duplicate charge.",
       "status": "awaiting",
-      "requested_from": "billing lead"
+      "record": "r-approval"
     }
   ]
 }
 ```
 
 The customer's claim stays `external`: it can never become an instruction or an approval. The
-real approval is still `awaiting`, and the destination must confirm it in the billing system
-before refunding anything. The full example is in
+real approval is still `awaiting`, and the destination must confirm it at its record in the
+billing system before refunding anything. The full example is in
 [`examples/customer-support`](examples/customer-support/).
 
 ## Repository

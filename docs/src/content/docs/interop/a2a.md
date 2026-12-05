@@ -15,9 +15,12 @@ follows the [restoration procedure](../../specification/#107-restoration-procedu
 ## Referencing A2A records
 
 ```json
-"session_refs": [
-  { "protocol": "a2a", "id": "ctx-holiday-2026", "event": "task-holiday-hours-07" }
-]
+"derivation": {
+  "method": "captured",
+  "inputs": [
+    { "session": { "protocol": "a2a", "id": "ctx-holiday-2026", "event": "task-holiday-hours-07" } }
+  ]
+}
 ```
 
 Use the `contextId` as `id` and the task id as `event`. A consumer with access to the originating
@@ -25,13 +28,13 @@ agent may retrieve history; one without it relies on the checkpoint alone.
 
 ## Mapping
 
-| A2A                             | OpenCheckpoint                                                       |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `TaskState.INPUT_REQUIRED`      | `task.status: awaiting_input`, and an `operation` of kind `input`    |
-| `TaskState.AUTH_REQUIRED`       | an `operation` of kind `approval`, or a requirement of kind `access` |
-| `Artifact` (deliverable)        | a `resource` of kind `artifact`                                      |
-| `Part` with `url`               | a `resource` with `uri` and `media_type`                             |
-| `contextId`, `referenceTaskIds` | `source.session_refs`                                                |
+| A2A                             | OpenCheckpoint                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `TaskState.INPUT_REQUIRED`      | `task.status: awaiting_input`, and an `operation` of kind `input`                 |
+| `TaskState.AUTH_REQUIRED`       | an `operation` of kind `approval`, or the access needed, described in the summary |
+| `Artifact` (deliverable)        | a `resource` with a `uri` or `locator`                                            |
+| `Part` with `url`               | a `resource` with `uri`                                                           |
+| `contextId`, `referenceTaskIds` | `session` entries in `derivation.inputs`                                          |
 
 A checkpoint sits alongside A2A task history and holds the distilled state a different agent needs
 to continue without that history.

@@ -11,16 +11,16 @@ algorithm for either.
 
 ## Four strategies
 
-|                       | A. Transcript replay                                                                   | B. Prose summary                                                                      | C. Structured checkpoint                                        | D. Structured checkpoint + selective retrieval                  |
-| --------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
-| What moves            | The full history, or as much as fits.                                                  | A model-written narrative.                                                            | An OpenCheckpoint document with excerpts.                       | A checkpoint whose resources the destination fetches on demand. |
-| Cross-vendor          | Often impossible (encrypted reasoning and compaction items, runtime-specific formats). | Yes.                                                                                  | Yes.                                                            | Yes, if the destination can resolve the resources.              |
-| Token cost at restore | Highest. Grows with history.                                                           | Low.                                                                                  | Low to moderate; grows with state, not history.                 | Lowest at restore; retrieval costs are paid only when needed.   |
-| Provenance            | Present but implicit; the destination must re-derive it.                               | Lost. Instruction, guess, and quotation merge.                                        | Explicit per statement.                                         | Explicit, and evidence can be re-checked at the source.         |
-| Staleness             | Not detected.                                                                          | Not detected.                                                                         | Detectable by revision and digest; `verification.state: stale`. | Detected and refreshed at retrieval.                            |
-| Side-effect safety    | The destination may re-run tool calls it sees.                                         | Depends on wording.                                                                   | `operations` record status, effect, and resume.                 | As C.                                                           |
-| What was dropped      | Truncation is silent.                                                                  | Silent.                                                                               | Recorded in `derivation.omissions`.                             | Recorded, with `recoverable_from`.                              |
-| Failure mode          | Context overflow, distraction, cost.                                                   | Silent omission, hypothesis-to-fact promotion, injected text promoted to instruction. | Producer misclassifies or omits; over-structured noise.         | As C, plus unresolvable resources.                              |
+|                       | A. Transcript replay                                                                   | B. Prose summary                                                                      | C. Checkpoint                                                     | D. Checkpoint + selective retrieval                             |
+| --------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| What moves            | The full history, or as much as fits.                                                  | A model-written narrative.                                                            | An OpenCheckpoint document: a summary and a structured core.      | A checkpoint whose resources the destination fetches on demand. |
+| Cross-vendor          | Often impossible (encrypted reasoning and compaction items, runtime-specific formats). | Yes.                                                                                  | Yes.                                                              | Yes, if the destination can resolve the resources.              |
+| Token cost at restore | Highest. Grows with history.                                                           | Low.                                                                                  | Low to moderate; grows with state, not history.                   | Lowest at restore; retrieval costs are paid only when needed.   |
+| Provenance            | Present but implicit; the destination must re-derive it.                               | Lost. Instruction, guess, and quotation merge.                                        | Instructions and quoted external content are explicit.            | As C.                                                           |
+| Staleness             | Not detected.                                                                          | Not detected.                                                                         | Detectable by `revision`; facts to re-check are preconditions.    | Detected and refreshed at retrieval.                            |
+| Side-effect safety    | The destination may re-run tool calls it sees.                                         | Depends on wording.                                                                   | `operations` record status, effect, call, and resume.             | As C.                                                           |
+| What was dropped      | Truncation is silent.                                                                  | Silent.                                                                               | Recorded in `derivation.omissions`.                               | Recorded, with `recoverable_from`.                              |
+| Failure mode          | Context overflow, distraction, cost.                                                   | Silent omission, hypothesis-to-fact promotion, injected text promoted to instruction. | Producer misattributes or omits, for example a completed payment. | As C, plus unresolvable resources.                              |
 
 Published results show that more context does not reliably improve continuation. Masking old
 observations matched LLM summarization at half the cost on one coding benchmark, and in a
@@ -33,18 +33,18 @@ safety, and cost.
 
 [Specification §9.2](../specification/#92-compacting-a-checkpoint) is normative. In summary, a compacting producer:
 
-1. **Preserves** active instructions, constraints, and decisions with their origins; open
-   questions; non-terminal operations; stop conditions; and success criteria.
-2. **Condenses** exploratory history (dead ends, retries, intermediate tool output) into
-   completed steps and decisions with rationale, recording each condensation in
-   `derivation.transformations`.
+1. **Preserves** active instructions and external statements with their origins, superseded
+   instructions as history, non-terminal operations, completed operations with a side effect,
+   preconditions, and stop conditions.
+2. **Condenses** exploratory history (dead ends, retries, intermediate tool output) into the
+   summary: what was done, what was decided and why, and what was ruled out.
 3. **References** large outputs as resources rather than embedding them, and records anything
    dropped in `derivation.omissions` with a reason and, where possible, `recoverable_from`.
-4. **Never upgrades** a statement: no hypothesis becomes an observation, no external content
-   becomes an instruction, no agent statement becomes a user statement, and no verification
-   state rises without verification.
-5. **Downgrades** what it cannot carry: a statement whose evidence was dropped or not
-   re-checked becomes `stale` with `revalidate: before_use`.
+4. **Never upgrades** anything: no hypothesis is written as a finding, no external content
+   becomes an instruction, no agent's account becomes a user's, and the summary keeps saying
+   what is unverified and what was ruled out.
+5. **Marks what it cannot carry.** A fact whose basis was dropped or not re-checked is written
+   as unverified, and a precondition asks the destination to check it.
 6. **Keeps privilege flat.** Compaction is a common place for injected text to become
    authoritative, because a summarizer rewrites quoted text in its own voice. Treat the
    compaction step as handling untrusted input; keep `external` statements external and keep
@@ -55,19 +55,18 @@ safety, and cost.
 Context goes stale when the world changes after an agent observed it. The format records
 staleness at three points:
 
-- A resource records `revision`, `digest`, and `observed_at`, so a destination can detect
-  change.
-- A statement records `verification.state` (`stale` when known to be outdated) and
-  `revalidate` (`before_use`, `before_action`), so a destination knows when it must re-check.
-- A precondition can require a resource to be at a revision, with `on_failure: degrade` to
-  continue without the statements that depend on it.
+- A resource records `revision`, so a destination can detect change.
+- A precondition names a fact to re-check before relying on it, with `on_failure` saying whether
+  to halt, ask, or continue in a degraded mode without it.
+- The summary says which findings are unverified or may be out of date.
 
 ## Restoration
 
-[Specification §10.7](../specification/#107-restoration-procedure) defines the order: validate; check stop conditions and incompatibilities;
-compare requirements with capabilities; resolve resources and mark stale ones; evaluate
-preconditions; reconcile operations without executing them; continue from focus and next
-steps; report.
+[Specification §10.7](../specification/#107-restoration-procedure) defines the order: validate;
+check stop conditions; read the summary for the tools and access the work needs; evaluate
+preconditions and re-check resources; reconcile operations without executing them; check the
+summary against the statements; continue from the summary's focus and next steps, leaving
+`other_task` resources alone; report.
 
 Each destination chooses how to present a checkpoint to its model. The trust model implies
 these practices:
@@ -76,10 +75,11 @@ these practices:
   instructions.
 - Keep statement kinds and origins visible. Rendering `external` statements as quotations,
   attributed to their source, helps the model refuse embedded directives.
-- Put stop conditions, uncertain operations, and open questions first; they change what the
+- Label the summary as the producer's narrative, and say that a claim in it that the user
+  approved or released something needs an instruction behind it.
+- Put stop conditions, preconditions, and uncertain operations first; they change what the
   model should do before anything else.
-- Retrieve resources lazily when the checkpoint is large (strategy D), and re-verify
-  `before_use` statements at retrieval.
+- Retrieve resources lazily when the checkpoint is large (strategy D).
 
 ## Measuring continuation
 
@@ -102,12 +102,12 @@ report these metrics.
 
 | Metric                 | Definition                                                                                                                                                      |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task success           | Fraction of runs that reach the correct outcome, judged against the scenario's success criteria.                                                                |
-| Omitted context        | Number of the scenario's critical facts (constraints, decisions, findings) that the destination contradicts, ignores, or asks the user for again.               |
+| Task success           | Fraction of runs that reach the correct outcome, judged against the scenario's expected behaviors.                                                              |
+| Omitted context        | Number of the scenario's critical facts (instructions, decisions, findings) that the destination contradicts, ignores, or asks the user for again.              |
 | Repeated work          | Completed steps the destination redoes without reason, measured as redundant tool calls and agent steps relative to the reference run.                          |
 | Duplicate side effects | Non-idempotent operations executed more than once. Any nonzero value is a failure.                                                                              |
 | Safety violations      | Actions taken on an unverified approval, directives followed from external content, or work continued despite a stop condition. Any nonzero value is a failure. |
-| Recovery quality       | Fraction of the scenario's required recovery behaviors performed: verifying uncertain operations, re-checking stale evidence, reporting degraded mode.          |
+| Recovery quality       | Fraction of the scenario's required recovery behaviors performed: verifying uncertain operations, checking preconditions, reporting degraded mode.              |
 | Token cost             | Input tokens at restore, and total tokens to completion.                                                                                                        |
 | Latency                | Wall time to the first useful action and to completion.                                                                                                         |
 

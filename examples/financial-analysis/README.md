@@ -6,17 +6,21 @@ splitting contractor spend when its session ended. A different assistant picks i
 
 ## What to notice
 
-- **Observations and hypotheses stay apart.** The cloud driver (`s-obs-cloud`) is verified
-  against invoices. The contractor explanation (`s-hyp-backfill`) and the facilities explanation
-  (`s-hyp-lease`) are hypotheses; a destination must not present them as findings.
-- **Stale evidence.** The assistant computed `s-obs-contractors` from a GL extract that late
-  adjustments may have changed. Its verification is `stale` with `revalidate: before_use`, and precondition
-  `pre-gl-current` requires re-pulling the extract before using it.
-- **A restricted resource with a fallback.** The source could not read the HRIS report
-  (`r-hris`, availability `restricted`). Requirement `req-hris` is `recommended`, not `required`, and says how to continue
-  without it.
+- **Findings and hypotheses stay apart.** The summary's _Done_ section says the cloud driver was
+  verified against invoice line items. Its _Findings not yet verified_ section labels the
+  contractor and facilities explanations as unverified hypotheses; a destination must not
+  present them as findings.
+- **A stale figure.** The contractor variance was summed from a GL extract that late adjustments
+  may have changed. The summary says so, and precondition `pre-gl-current` (`on_failure: halt`)
+  requires re-pulling the extract before using it.
+- **A resource the source could not read.** The HRIS report (`r-hris`) was denied to the
+  assistant, and its title says so. The summary's _Next_ section gives the fallback: ask the FP&A
+  manager, or present the contractor driver unsplit and say so.
 - **External content is attributed.** The checkpoint records the vendor's invoice memo
   (`s-ext-vendor`) as external content; the assistant did not accept it as an explanation.
+- **The user's choices are instructions.** The budget baseline (`s-dec-baseline`), the
+  materiality threshold, and the board tone come from the user; read-only access
+  (`s-con-readonly`) comes from the operator's policy.
 - **Omissions.** The producer left out row-level GL detail for size (recoverable from the ERP
   through `r-gl`) and employee names as sensitive.
 

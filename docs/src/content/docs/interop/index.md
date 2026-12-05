@@ -13,8 +13,8 @@ Two mechanisms connect it to other standards:
 
 - **Carrying a checkpoint.** A protocol transports the document, using the proposed media type
   `application/vnd.opencheckpoint+json`.
-- **Referencing history.** `source.session_refs` points to sessions, tasks, or events in another
-  protocol's records. A consumer that can read those records may use them; one that cannot still
+- **Referencing history.** A `session` entry in `derivation.inputs` points to a session, task, or
+  event in another protocol's records. A consumer that can read those records may use them; one that cannot still
   understands the checkpoint.
 
 The guides below are informative and describe patterns for each. A normative binding, such as an

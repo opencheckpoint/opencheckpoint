@@ -19,12 +19,13 @@ checkpoint as a resource content block in the first prompt, with media type
 
 An editor or agent can build a checkpoint from what ACP already exposes:
 
-| ACP                                                  | OpenCheckpoint                                                                                                              |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Plan entries (`content`, `priority`, `status`)       | `progress.completed` for completed entries, `progress.focus` for the in-progress entry, `progress.next` for pending entries |
-| Tool call with `status: in_progress` at the boundary | `operation` with `status: uncertain` and an explicit `effect`                                                               |
-| Tool call `locations`                                | `resource` entries for the files, with `application_context` selections for line ranges                                     |
-| Permission request awaiting a response               | `operation` with `kind: approval`, `status: awaiting`                                                                       |
-| Session id                                           | `source.session_refs` with `protocol: acp`                                                                                  |
+| ACP                                                  | OpenCheckpoint                                                                                      |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Plan entries (`content`, `priority`, `status`)       | The summary's _Done_, _Focus_, and _Next_ sections, for completed, in-progress, and pending entries |
+| Completed tool call with a side effect               | `operation` with `status: completed` and its `call`                                                 |
+| Tool call with `status: in_progress` at the boundary | `operation` with `status: uncertain` and an explicit `effect`                                       |
+| Tool call `locations`                                | `resource` entries for the files; line ranges that matter go in the summary                         |
+| Permission request awaiting a response               | `operation` with `kind: approval`, `status: awaiting`                                               |
+| Session id                                           | a `session` in `derivation.inputs` with `protocol: acp`                                             |
 
 The [software development example](../../examples/software-development/) shows the result.

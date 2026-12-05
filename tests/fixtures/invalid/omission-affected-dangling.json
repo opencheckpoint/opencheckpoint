@@ -11,16 +11,15 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
-  "statements": [
-    {
-      "id": "s-1",
-      "kind": "observation",
-      "text": "Build passes.",
-      "origin": {
-        "type": "tool"
-      },
-      "status": "resolved",
-      "resolution": "n/a"
-    }
-  ]
+  "summary": "Fixture: no work recorded beyond the fields below.",
+  "derivation": {
+    "method": "captured",
+    "omissions": [
+      {
+        "description": "Staging memory clean-up, a different task.",
+        "reason": "other_task",
+        "affected": ["r-nope"]
+      }
+    ]
+  }
 }

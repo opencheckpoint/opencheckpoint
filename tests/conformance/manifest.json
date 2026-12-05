@@ -12,7 +12,7 @@
     },
     {
       "id": "valid/provenance",
-      "description": "Every statement kind, verification states, supersession, and a resolved question; external content with an embedded directive stays external.",
+      "description": "Instructions from the user and the operator, a superseded instruction, and external content with an embedded directive that stays external; findings and hypotheses live in the summary.",
       "file": "../fixtures/valid/provenance.json",
       "expect": {
         "result": "valid"
@@ -36,7 +36,7 @@
     },
     {
       "id": "valid/stale-resources",
-      "description": "A stale verification, an unavailable resource, a precondition, and a degradable access requirement.",
+      "description": "Resources with recorded revisions and preconditions that require re-checking them.",
       "file": "../fixtures/valid/stale-resources.json",
       "expect": {
         "result": "valid"
@@ -51,9 +51,9 @@
       }
     },
     {
-      "id": "valid/application-context",
-      "description": "Application state that did not come from chat: a focused range, a selected record, filters, and an unsaved draft.",
-      "file": "../fixtures/valid/application-context.json",
+      "id": "valid/scoped-capture",
+      "description": "One task captured from a multi-topic session: converted from the transcript, with another thread recorded as an other_task omission naming the branch it touched.",
+      "file": "../fixtures/valid/scoped-capture.json",
       "expect": {
         "result": "valid"
       }
@@ -68,7 +68,7 @@
     },
     {
       "id": "valid/blocked-without-cause",
-      "description": "Valid, but a blocked task that records no blocker produces warning OCP-W001.",
+      "description": "A blocked task with no awaiting operation: valid, with a warning.",
       "file": "../fixtures/valid/blocked-without-cause.json",
       "expect": {
         "result": "valid",
@@ -142,6 +142,14 @@
       }
     },
     {
+      "id": "schema/missing-summary",
+      "description": "No summary.",
+      "file": "../fixtures/invalid/missing-summary.json",
+      "expect": {
+        "result": "schema"
+      }
+    },
+    {
       "id": "schema/bad-task-status",
       "description": "task.status must be one of the defined values.",
       "file": "../fixtures/invalid/bad-task-status.json",
@@ -190,30 +198,6 @@
       }
     },
     {
-      "id": "schema/verified-hypothesis",
-      "description": "A hypothesis cannot be verified; it must become an observation.",
-      "file": "../fixtures/invalid/verified-hypothesis.json",
-      "expect": {
-        "result": "schema"
-      }
-    },
-    {
-      "id": "schema/decision-without-rationale",
-      "description": "A decision records its rationale.",
-      "file": "../fixtures/invalid/decision-without-rationale.json",
-      "expect": {
-        "result": "schema"
-      }
-    },
-    {
-      "id": "schema/resolved-non-question",
-      "description": "Only questions are resolved.",
-      "file": "../fixtures/invalid/resolved-non-question.json",
-      "expect": {
-        "result": "schema"
-      }
-    },
-    {
       "id": "schema/superseded-without-replacement",
       "description": "A superseded statement names its replacement.",
       "file": "../fixtures/invalid/superseded-without-replacement.json",
@@ -222,9 +206,9 @@
       }
     },
     {
-      "id": "schema/approved-without-evidence",
-      "description": "A decided approval cites at least one evidence resource.",
-      "file": "../fixtures/invalid/approved-without-evidence.json",
+      "id": "schema/approved-without-record",
+      "description": "An approved approval that names no record where the decision can be confirmed.",
+      "file": "../fixtures/invalid/approved-without-record.json",
       "expect": {
         "result": "schema"
       }
@@ -288,7 +272,7 @@
     },
     {
       "id": "semantic/dangling-reference",
-      "description": "References resolve to an object in the document.",
+      "description": "An operation's record names a resource that does not exist.",
       "file": "../fixtures/invalid/dangling-reference.json",
       "expect": {
         "result": "semantic",
@@ -297,11 +281,20 @@
     },
     {
       "id": "semantic/wrong-reference-type",
-      "description": "Evidence must reference a resource.",
+      "description": "An operation's record names a statement instead of a resource.",
       "file": "../fixtures/invalid/wrong-reference-type.json",
       "expect": {
         "result": "semantic",
         "errors": ["OCP-S003"]
+      }
+    },
+    {
+      "id": "semantic/omission-affected-dangling",
+      "description": "An other_task omission names an affected object that does not exist.",
+      "file": "../fixtures/invalid/omission-affected-dangling.json",
+      "expect": {
+        "result": "semantic",
+        "errors": ["OCP-S002"]
       }
     },
     {
@@ -315,7 +308,7 @@
     },
     {
       "id": "semantic/timestamp-after-creation",
-      "description": "Observations cannot postdate the checkpoint.",
+      "description": "A statement's recorded_at is later than the checkpoint's created_at.",
       "file": "../fixtures/invalid/timestamp-after-creation.json",
       "expect": {
         "result": "semantic",
@@ -333,7 +326,7 @@
     },
     {
       "id": "semantic/superseded-by-other-kind",
-      "description": "A statement is superseded by another statement of the same kind.",
+      "description": "A user instruction superseded by quoted external content.",
       "file": "../fixtures/invalid/superseded-by-other-kind.json",
       "expect": {
         "result": "semantic",

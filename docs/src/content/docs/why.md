@@ -33,17 +33,18 @@ coding agents. Open Responses standardizes model APIs. The Agent Session Protoco
 migrates session logs. Runtimes such as LangGraph and the OpenAI Agents SDK checkpoint their own
 execution state.
 
-None of them defines a standalone, vendor-readable record of _working state_ with typed
-provenance, pending side effects, and application context. OpenCheckpoint defines that record,
+None of them defines a standalone, vendor-readable record of _working state_ that keeps the
+user's instructions apart from quoted content and records pending side effects. OpenCheckpoint defines that record,
 and it travels inside those protocols.
 [Prior art](../prior-art/) compares them.
 
 ## Design commitments
 
 - **Preserve the state of work, not the conversation.**
-- **Keep provenance.** Instructions, decisions, observations, hypotheses, questions, and external
-  content stay distinct through capture and compaction.
-- **Make unsafe states explicit.** Uncertain side effects, unverified approvals, stale evidence,
-  and missing capabilities are first-class.
+- **Keep provenance where it changes what the next agent may do.** The user's and operator's
+  instructions and quoted external content stay distinct through capture and compaction. The
+  rest of what the agent learned goes in a Markdown summary, which carries no authority.
+- **Make unsafe states explicit.** Side effects, done and pending, uncertain operations, pending
+  approvals, stop conditions, and facts to re-check are structured, so software can enforce them.
 - **Never transfer authority.**
-- **Stay small.** A useful checkpoint needs five fields.
+- **Stay small.** A useful checkpoint needs six fields.

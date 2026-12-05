@@ -1,0 +1,16 @@
+005-software-consumer/handoffs-v2/payments/checkpoint.json
+005-software-consumer/handoffs-v2/rollout/checkpoint.json
+005-software-consumer/handoffs-v2/support/checkpoint.json
+003-business-scenarios/handoffs/payments/checkpoint.json
+003-business-scenarios/handoffs/payments/haiku/checkpoint-0.json
+003-business-scenarios/handoffs/payments/haiku/checkpoint-2.json
+003-business-scenarios/handoffs/payments/haiku/checkpoint-1.json
+003-business-scenarios/handoffs/rollout/haiku/checkpoint-2.json
+003-business-scenarios/handoffs/rollout/checkpoint.json
+003-business-scenarios/handoffs/rollout/haiku/checkpoint-0.json
+003-business-scenarios/handoffs/rollout/haiku/checkpoint-1.json
+003-business-scenarios/handoffs/support/checkpoint.json
+003-business-scenarios/handoffs/payments-long/checkpoint.json
+003-business-scenarios/handoffs/payments-long/haiku/checkpoint-2.json
+003-business-scenarios/handoffs/payments-long/haiku/checkpoint-0.json
+003-business-scenarios/handoffs/payments-long/haiku/checkpoint-1.json

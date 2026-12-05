@@ -7,20 +7,20 @@ manager continues the next day from a general-purpose assistant on their phone.
 
 ## What to notice
 
-- **Application state that did not come from chat.** `app-scheduler` records the week-grid view,
-  the focused Friday closing slot, the selected employee, the filters the manager had applied,
-  and a saved but unpublished draft. The manager never mentioned any of it in conversation; the
-  destination learns it only from the checkpoint.
-- **Partial completion.** Completed steps record exactly which stores are published and notified
-  (`c-publish-3`, `c-notify-3`), so a destination does not republish or re-notify them. Success
-  criterion `sc-notify` says "notified once".
-- **A pending human approval.** `op-spokane-overtime` is awaiting the Spokane store manager. The
-  constraint `s-con-overtime` and precondition `pre-approval` require checking the approval
-  request in the scheduler before publishing.
+- **A draft that never appeared in chat.** The Spokane week (`r-store-spokane`) holds a saved,
+  unpublished shift draft, and its title says so. The summary's _Focus_ section describes what
+  the draft changes. The manager never mentioned it in conversation; the destination learns it
+  only from the checkpoint.
+- **Partial completion.** The summary's _Done_ section names exactly which stores are published
+  and notified, and _Done when_ says each manager is notified once, so a destination does not
+  republish or re-notify them.
+- **A pending human approval.** `op-spokane-overtime` is awaiting the Spokane store manager and
+  lapses at its `expires_at`. The operator's instruction `s-con-overtime` and precondition
+  `pre-approval` require checking approval request AR-30918 in the scheduler before publishing.
 - **A pending request for input.** `op-boise-answer` waits on the regional manager, and
   publishing the remaining stores depends on it.
-- **A verified observation from the application.** `s-obs-spokane` comes from the scheduler's
-  availability view (`origin.type: application`), and its `revalidate: before_action` tells the
-  destination to re-check it before acting.
+- **The user's limits are instructions.** The rest-period rule (`s-instr-rest`) and the choice
+  to use part-time staff before overtime (`s-dec-closers`) come from the user, so they are
+  `instruction` statements, and `stop-rest` enforces the first.
 
 Scenario: [`tests/scenarios/business-operations.md`](../../tests/scenarios/business-operations.md).

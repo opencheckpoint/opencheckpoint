@@ -9,10 +9,10 @@ sidebar:
 
 ASP stores and migrates complete session logs between harnesses. OpenCheckpoint holds the distilled
 working state. A handoff can carry an ASP session alongside a checkpoint, and a checkpoint can
-reference ASP session and event ids:
+reference ASP session and event ids as a session in `derivation.inputs`:
 
 ```json
-{ "protocol": "asp", "id": "6f0d2c1e9b", "event": "evt-a91f" }
+{ "session": { "protocol": "asp", "id": "6f0d2c1e9b", "event": "evt-a91f" } }
 ```
 
 ASP's per-axis fidelity declarations correspond to `derivation.omissions`, and its
@@ -20,18 +20,19 @@ ASP's per-axis fidelity declarations correspond to `derivation.omissions`, and i
 
 ## pi compaction summaries
 
-pi's compaction summaries use fixed sections that map onto checkpoint fields:
+pi's compaction summaries use fixed sections that map onto a checkpoint:
 
-| pi summary section                     | OpenCheckpoint                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| Goal                                   | `task.objective`                                                          |
-| Constraints & Preferences              | `statements` of kind `constraint` or `instruction`                        |
-| Progress: Done / In Progress / Blocked | `progress.completed`, `progress.focus`, `progress.next` with `blocked_by` |
-| Key Decisions                          | `statements` of kind `decision` with `rationale`                          |
-| Next Steps                             | `progress.next`                                                           |
-| Read and modified files                | `resources`                                                               |
+| pi summary section                     | OpenCheckpoint                                                                |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| Goal                                   | `task.objective`                                                              |
+| Constraints & Preferences              | `instruction` statements for what the user asked; the rest in the summary     |
+| Progress: Done / In Progress / Blocked | The summary's _Done_, _Focus_, and _Next_; pending items also as `operations` |
+| Key Decisions                          | The summary's _Decisions_; a choice the user made is also an `instruction`    |
+| Next Steps                             | The summary's _Next_                                                          |
+| Read and modified files                | `resources`                                                                   |
 
-A converter from pi compaction entries is a planned early producer.
+A converter from pi compaction entries is a planned early producer. It would set
+`derivation.method` to `converted`.
 
 ## Runtime checkpoints (LangGraph, OpenAI Agents SDK)
 
@@ -39,10 +40,11 @@ Runtime checkpoints serialize execution state for one engine: graph channels, ru
 current agent object. They suit resuming in the same runtime and do not carry over to another
 one. A runtime can emit an OpenCheckpoint document alongside its own checkpoint when work
 must leave the runtime. Pending writes and approval interruptions become `operations`; thread ids
-become `session_refs`.
+become `session` entries in `derivation.inputs`.
 
 ## Open Responses and provider compaction
 
 Provider compaction produces encrypted or signed items that only the issuing provider can use.
 Any consumer can read an OpenCheckpoint document, so the two complement each other. A checkpoint may reference a
-response id in `session_refs` so the same provider can use its own state when available.
+response id as a `session` in `derivation.inputs` so the same provider can use its own state when
+available.

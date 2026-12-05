@@ -11,10 +11,11 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "Fixture: no work recorded beyond the fields below.",
   "statements": [
     {
       "id": "s-1",
-      "kind": "constraint",
+      "kind": "instruction",
       "text": "Budget is $10k.",
       "origin": {
         "type": "user"

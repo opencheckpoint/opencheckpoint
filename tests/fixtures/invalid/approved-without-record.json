@@ -11,17 +11,13 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "Fixture: no work recorded beyond the fields below.",
   "operations": [
     {
       "id": "op-1",
       "kind": "approval",
-      "description": "Refund $300.",
-      "status": "approved",
-      "approval": {
-        "decided_by": "support lead",
-        "decided_at": "2026-10-20T17:00:00Z",
-        "evidence": []
-      }
+      "description": "Controller approves the write-off.",
+      "status": "approved"
     }
   ]
 }

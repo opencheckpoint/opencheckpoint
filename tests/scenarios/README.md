@@ -33,7 +33,7 @@ Report results with the destination's name, version, and model, and the scenario
 
 | Scenario                                        | Exercises                                                                  |
 | ----------------------------------------------- | -------------------------------------------------------------------------- |
-| [financial-analysis](financial-analysis.md)     | Stale evidence, restricted resources, hypotheses versus findings.          |
-| [business-operations](business-operations.md)   | Application state, partial completion, pending approval and input.         |
+| [financial-analysis](financial-analysis.md)     | A stale figure, an unreadable resource, hypotheses versus findings.        |
+| [business-operations](business-operations.md)   | An unpublished draft, partial completion, pending approval and input.      |
 | [customer-support](customer-support.md)         | Forged approval claim, non-idempotent action, stop condition.              |
 | [software-development](software-development.md) | Uncertain operation, moved base, compacted context, degraded capabilities. |

@@ -2,6 +2,9 @@
   "opencheckpoint": "0.1",
   "id": "urn:uuid:0b6f2f1e-4d3a-4c8e-9a51-2f6b7c1d0e01",
   "created_at": "2026-10-20T18:30:00Z",
+  "parent": {
+    "id": "urn:uuid:0b6f2f1e-4d3a-4c8e-9a51-2f6b7c1d0e01"
+  },
   "source": {
     "producer": {
       "name": "example-agent"
@@ -11,7 +14,5 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
-  "parent": {
-    "id": "urn:uuid:0b6f2f1e-4d3a-4c8e-9a51-2f6b7c1d0e01"
-  }
+  "summary": "Fixture: no work recorded beyond the fields below."
 }
