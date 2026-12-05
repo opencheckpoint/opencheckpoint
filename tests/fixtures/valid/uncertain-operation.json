@@ -11,10 +11,10 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "Fixture: no work recorded beyond the fields below.",
   "resources": [
     {
       "id": "r-payment",
-      "kind": "record",
       "locator": {
         "system": "bank",
         "type": "payment",
@@ -26,13 +26,11 @@
     {
       "id": "op-pay",
       "kind": "action",
-      "description": "Submit payment batch 1027 to the bank.",
+      "description": "Submit payment batch 1027 to the bank. (last attempted 2026-10-20T18:29:40Z; idempotency key batch-1027-v1)",
       "status": "uncertain",
       "effect": "non_idempotent",
-      "idempotency_key": "batch-1027-v1",
-      "last_attempt_at": "2026-10-20T18:29:40Z",
-      "target": "r-payment",
-      "resume": "verify_first"
+      "resume": "verify_first",
+      "target": "r-payment"
     }
   ],
   "continuation": {

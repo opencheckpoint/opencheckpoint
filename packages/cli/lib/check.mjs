@@ -28,18 +28,11 @@ const validateSchema = ajv.compile(schema);
 // Which object types each reference field may point at (§8, OCP-S003).
 const ANY = null;
 const REF_TARGETS = {
-  evidence: ["resource"],
   "origin.ref": ["resource"],
   superseded_by: ["statement"],
   target: ["resource"],
-  content_ref: ["resource"],
-  "selection.resource": ["resource"],
-  "approval.evidence": ["resource"],
-  depends_on: ["operation"],
-  requires: ["requirement"],
-  blocked_by: ["statement", "operation", "resource", "requirement"],
-  recoverable_from: ["resource"],
   record: ["resource"],
+  recoverable_from: ["resource"],
   applies_to: ["operation"],
   "until.operation": ["operation"],
   refs: ANY,
@@ -53,21 +46,12 @@ const OPEN_OPS = new Set(["planned", "awaiting", "uncertain"]);
 function indexObjects(doc) {
   const objects = [];
   const add = (type, obj) => objects.push({ type, obj });
-  for (const c of doc.task?.success_criteria ?? []) add("criterion", c);
-  for (const s of doc.progress?.completed ?? []) add("step", s);
-  for (const s of doc.progress?.next ?? []) add("step", s);
   for (const s of doc.statements ?? []) add("statement", s);
   for (const r of doc.resources ?? []) add("resource", r);
-  for (const a of doc.application_context ?? []) {
-    add("application_context", a);
-    for (const d of a.drafts ?? []) add("draft", d);
-  }
   for (const o of doc.operations ?? []) add("operation", o);
   const c = doc.continuation ?? {};
-  for (const r of c.requirements ?? []) add("requirement", r);
   for (const p of c.preconditions ?? []) add("precondition", p);
   for (const s of c.stop_conditions ?? []) add("stop_condition", s);
-  for (const r of c.recovery ?? []) add("recovery", r);
   return objects;
 }
 
@@ -79,40 +63,18 @@ function* references(doc) {
   const one = function* (field, id, path) {
     if (id !== undefined) yield [field, id, path];
   };
-  for (const [i, c] of (doc.task?.success_criteria ?? []).entries())
-    yield* list("evidence", c.evidence, `/task/success_criteria/${i}`);
-  yield* list("refs", doc.progress?.focus?.refs, "/progress/focus");
-  for (const [i, s] of (doc.progress?.completed ?? []).entries())
-    yield* list("evidence", s.evidence, `/progress/completed/${i}`);
-  for (const [i, s] of (doc.progress?.next ?? []).entries()) {
-    const p = `/progress/next/${i}`;
-    yield* list("blocked_by", s.blocked_by, p);
-    yield* list("requires", s.requires, p);
-    yield* list("refs", s.refs, p);
-  }
   for (const [i, s] of (doc.statements ?? []).entries()) {
     const p = `/statements/${i}`;
     yield* one("origin.ref", s.origin?.ref, p);
     yield* one("superseded_by", s.superseded_by, p);
-    yield* list("evidence", s.evidence, p);
-  }
-  for (const [i, a] of (doc.application_context ?? []).entries()) {
-    const p = `/application_context/${i}`;
-    for (const sel of a.selections ?? []) yield* one("selection.resource", sel.resource, p);
-    for (const d of a.drafts ?? []) {
-      yield* one("target", d.target, p);
-      yield* one("content_ref", d.content_ref, p);
-    }
   }
   for (const [i, o] of (doc.operations ?? []).entries()) {
     const p = `/operations/${i}`;
     yield* one("target", o.target, p);
     yield* one("record", o.record, p);
-    yield* list("depends_on", o.depends_on, p);
-    yield* list("approval.evidence", o.approval?.evidence, p);
   }
   const c = doc.continuation ?? {};
-  for (const key of ["requirements", "preconditions", "stop_conditions", "recovery"])
+  for (const key of ["preconditions", "stop_conditions"])
     for (const [i, x] of (c[key] ?? []).entries())
       yield* list("refs", x.refs, `/continuation/${key}/${i}`);
   for (const [i, x] of (c.stop_conditions ?? []).entries()) {
@@ -120,31 +82,17 @@ function* references(doc) {
     yield* list("applies_to", x.applies_to, p);
     for (const u of x.until ?? []) yield* one("until.operation", u.operation, p);
   }
-  for (const [i, o] of (doc.derivation?.omissions ?? []).entries())
-    yield* one("recoverable_from", o.recoverable_from, `/derivation/omissions/${i}`);
-  for (const [i, t] of (doc.derivation?.transformations ?? []).entries())
-    yield* list("affected", t.affected, `/derivation/transformations/${i}`);
+  for (const [i, o] of (doc.derivation?.omissions ?? []).entries()) {
+    const p = `/derivation/omissions/${i}`;
+    yield* one("recoverable_from", o.recoverable_from, p);
+    yield* list("affected", o.affected, p);
+  }
 }
 
 // Yield [name, value, path] for every timestamp that records a past event.
 function* pastTimestamps(doc) {
-  for (const [i, s] of (doc.progress?.completed ?? []).entries())
-    if (s.completed_at) yield ["completed_at", s.completed_at, `/progress/completed/${i}`];
-  for (const [i, s] of (doc.statements ?? []).entries()) {
+  for (const [i, s] of (doc.statements ?? []).entries())
     if (s.recorded_at) yield ["recorded_at", s.recorded_at, `/statements/${i}`];
-    if (s.verification?.checked_at)
-      yield ["checked_at", s.verification.checked_at, `/statements/${i}/verification`];
-  }
-  for (const [i, r] of (doc.resources ?? []).entries())
-    if (r.observed_at) yield ["observed_at", r.observed_at, `/resources/${i}`];
-  for (const [i, a] of (doc.application_context ?? []).entries())
-    if (a.observed_at) yield ["observed_at", a.observed_at, `/application_context/${i}`];
-  for (const [i, o] of (doc.operations ?? []).entries()) {
-    const p = `/operations/${i}`;
-    if (o.requested_at) yield ["requested_at", o.requested_at, p];
-    if (o.last_attempt_at) yield ["last_attempt_at", o.last_attempt_at, p];
-    if (o.approval?.decided_at) yield ["decided_at", o.approval.decided_at, p];
-  }
 }
 
 export function checkSemantics(doc) {
@@ -194,8 +142,7 @@ export function checkSemantics(doc) {
   for (const [i, s] of (doc.statements ?? []).entries()) {
     const target = s.superseded_by && byId.get(s.superseded_by);
     if (target?.type !== "statement") continue;
-    const confirms = s.kind === "hypothesis" && target.obj.kind === "observation";
-    if (target.obj.id === s.id || (target.obj.kind !== s.kind && !confirms))
+    if (target.obj.id === s.id || target.obj.kind !== s.kind)
       err(
         "OCP-S007",
         `/statements/${i}`,
@@ -225,16 +172,14 @@ export function checkSemantics(doc) {
           `until waits for "${u.operation}" to be ${u.status}, but it is not an approval`,
         );
 
-  if (doc.task?.status === "blocked") {
-    const stepBlocked = (doc.progress?.next ?? []).some((s) => s.blocked_by?.length);
-    const opWaiting = (doc.operations ?? []).some((o) => o.status === "awaiting");
-    if (!stepBlocked && !opWaiting)
-      warn("OCP-W001", "/task", "task is blocked but nothing records what blocks it");
+  if (doc.task?.status === "blocked" || doc.task?.status === "awaiting_input") {
+    if (!(doc.operations ?? []).some((o) => o.status === "awaiting"))
+      warn(
+        "OCP-W001",
+        "/task",
+        `task is ${doc.task.status} but no awaiting operation records what it waits for`,
+      );
   }
-
-  for (const [i, s] of (doc.statements ?? []).entries())
-    if (s.kind === "observation" && s.origin.type === "agent" && !s.evidence?.length)
-      warn("OCP-W002", `/statements/${i}`, `observation "${s.id}" by an agent cites no evidence`);
 
   if (doc.derivation?.method === "forked") {
     const guarded = new Set(

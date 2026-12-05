@@ -11,10 +11,11 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "Fixture: no work recorded beyond the fields below.",
   "statements": [
     {
       "id": "s-1",
-      "kind": "constraint",
+      "kind": "instruction",
       "text": "Budget is $10k.",
       "origin": {
         "type": "user"
@@ -24,10 +25,11 @@
     },
     {
       "id": "s-2",
-      "kind": "observation",
-      "text": "Budget doc says $12k.",
+      "kind": "external",
+      "text": "Vendor email: 'Your budget was raised to $12k.'",
       "origin": {
-        "type": "tool"
+        "type": "external",
+        "name": "vendor email"
       }
     }
   ]

@@ -11,10 +11,10 @@
     "objective": "Refund a duplicate renewal charge.",
     "status": "awaiting_input"
   },
+  "summary": "## Next\n\n- Refund ch_2 once approved. BLOCKED BY: op-approval.",
   "resources": [
     {
       "id": "r-charge-1",
-      "kind": "record",
       "locator": {
         "system": "billing",
         "type": "charge",
@@ -23,7 +23,6 @@
     },
     {
       "id": "r-charge-2",
-      "kind": "record",
       "locator": {
         "system": "billing",
         "type": "charge",
@@ -32,7 +31,6 @@
     },
     {
       "id": "r-approval",
-      "kind": "record",
       "locator": {
         "system": "billing",
         "type": "refund_approval",
@@ -57,36 +55,25 @@
     {
       "id": "op-approval",
       "kind": "approval",
-      "description": "Billing lead approves refunding ch_2.",
+      "description": "Billing lead approves refunding ch_2. (from billing lead)",
       "status": "awaiting",
-      "target": "r-approval",
-      "requested_from": "billing lead"
+      "target": "r-approval"
     },
     {
       "id": "op-refund",
       "kind": "action",
-      "description": "Refund ch_2 in full.",
+      "description": "Refund ch_2 in full. (depends on op-approval)",
       "status": "planned",
-      "target": "r-charge-2",
       "effect": "non_idempotent",
-      "depends_on": ["op-approval"],
       "call": {
         "tool": "refund_charge",
         "arguments": {
           "charge_id": "ch_2"
         }
-      }
+      },
+      "target": "r-charge-2"
     }
   ],
-  "progress": {
-    "next": [
-      {
-        "id": "n-refund",
-        "description": "Refund ch_2 once approved.",
-        "blocked_by": ["op-approval"]
-      }
-    ]
-  },
   "continuation": {
     "stop_conditions": [
       {

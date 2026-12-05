@@ -10,15 +10,5 @@
   "task": {
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
-  },
-  "statements": [
-    {
-      "id": "s-1",
-      "kind": "decision",
-      "text": "Use PostgreSQL.",
-      "origin": {
-        "type": "user"
-      }
-    }
-  ]
+  }
 }

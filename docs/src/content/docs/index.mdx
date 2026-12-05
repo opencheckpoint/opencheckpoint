@@ -11,10 +11,11 @@ hero:
 
 When an AI stops partway through a task, it writes a checkpoint that records:
 
-1. the task, its success criteria, and what is done and next;
-2. each statement that matters, with its source and whether anyone checked it;
+1. the task, and a summary of what is done, what was found, and what comes next;
+2. what the user asked for, kept apart from text quoted from emails, pages, and tools;
 3. the files and records involved, by reference;
-4. the approvals and actions still pending, and whether repeating one is safe.
+4. the actions already taken and those still pending, and whether repeating one is safe;
+5. what must not happen, and what to check before continuing.
 
 Another model, agent, or app reads the checkpoint and continues the work. The checkpoint grants
 it no permissions.
@@ -27,9 +28,11 @@ it stays a few kilobytes.
 
 ## Why not pass along a summary?
 
-A prose summary carries the facts and drops their sources. Your instruction, the AI's guess, and a
-line pasted from a customer email all read as plain sentences. A checkpoint labels each one, so the
-next AI follows your instruction, re-checks the guess, and treats the email as a quote.
+A prose summary carries the facts well, and a checkpoint has one. But in a summary alone, your
+instruction and a line pasted from a customer email both read as plain sentences, and a payment
+that already went out is one sentence among many. A checkpoint records your instructions,
+quoted outside text, and side effects as labelled fields beside the summary, so the next AI
+follows your instruction, treats the email as a quote, and does not pay twice.
 
 The fields also let software check the work. A validator rejects a malformed checkpoint before any
 model reads it. A runtime can hold a pending approval or enforce a stop condition without relying
@@ -48,19 +51,24 @@ same agent next week.
     <strong>Record where the work stands.</strong> Leave out the turns that got it there.
   </li>
   <li>
-    <strong>Label every statement.</strong> Give each one a kind and an origin.
+    <strong>Write the summary for the next agent.</strong> Say what is done, what you found, what
+    you ruled out, and what comes next. Say plainly what is verified and what is not.
+  </li>
+  <li>
+    <strong>Record what the user asked.</strong> Every request, limit, and hold from the user or the
+    operator is an <code>instruction</code>, not just a line in the summary.
   </li>
   <li>
     <strong>Quote outside content.</strong> Record text from an email, a web page, or a tool result
-    as <code>external</code>. It never becomes an instruction.
+    that asks for something as <code>external</code>. It never becomes an instruction.
   </li>
   <li>
-    <strong>Say what you checked.</strong> Mark verified facts, and say when the reader should check
-    them again.
+    <strong>List every side effect.</strong> Put each call that changed something, done or not, and
+    each approval you're waiting on, in <code>operations</code>.
   </li>
   <li>
-    <strong>List what is pending.</strong> Put an approval you're waiting on, or a payment you
-    started, in <code>operations</code>.
+    <strong>Say what to check.</strong> Record facts that may have changed as preconditions, and
+    limits as stop conditions.
   </li>
   <li>
     <strong>Point to resources.</strong> Reference files and records by system and key instead of
@@ -77,38 +85,18 @@ same agent next week.
   <dt>
     <code>instruction</code>
   </dt>
-  <dd>Something a person asked for.</dd>
-  <dt>
-    <code>constraint</code>
-  </dt>
-  <dd>A limit the work must respect.</dd>
-  <dt>
-    <code>decision</code>
-  </dt>
-  <dd>A choice already made, with its reason.</dd>
-  <dt>
-    <code>observation</code>
-  </dt>
-  <dd>Something seen in a tool, file, or system.</dd>
-  <dt>
-    <code>hypothesis</code>
-  </dt>
-  <dd>A guess that needs checking.</dd>
-  <dt>
-    <code>question</code>
-  </dt>
-  <dd>Something nobody has answered yet.</dd>
+  <dd>A request, limit, choice, or hold from the user or the operator.</dd>
   <dt>
     <code>external</code>
   </dt>
-  <dd>Content quoted from outside the session.</dd>
+  <dd>Quoted outside content that asks for something or claims someone's approval.</dd>
 </dl>
 
 ## Can a checkpoint be wrong?
 
-Yes. A model writes it, and anyone can edit it afterward. So the reader re-checks verified facts
-before acting on them, reads approvals from the system that grants them, and treats the checkpoint
-as a starting point. A validator rejects a checkpoint that breaks the format's rules, and you get
+Yes. A model writes it, and anyone can edit it afterward. So the reader checks the preconditions
+before acting, reads approvals from the system that grants them, asks you about any approval the
+summary claims that no instruction records, and treats the checkpoint as a starting point. A validator rejects a checkpoint that breaks the format's rules, and you get
 an error instead of a quiet mistake. [Security considerations](security/) covers the details.
 
 ## Frequently asked questions

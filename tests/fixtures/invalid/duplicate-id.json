@@ -11,21 +11,21 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
-  "resources": [
-    {
-      "id": "x-1",
-      "kind": "file",
-      "uri": "file:///a.txt"
-    }
-  ],
+  "summary": "Fixture: no work recorded beyond the fields below.",
   "statements": [
     {
       "id": "x-1",
-      "kind": "constraint",
+      "kind": "instruction",
       "text": "Stay read-only.",
       "origin": {
         "type": "user"
       }
+    }
+  ],
+  "resources": [
+    {
+      "id": "x-1",
+      "uri": "file:///a.txt"
     }
   ]
 }

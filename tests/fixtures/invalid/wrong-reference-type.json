@@ -11,23 +11,24 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "Fixture: no work recorded beyond the fields below.",
   "statements": [
     {
       "id": "s-1",
-      "kind": "observation",
-      "text": "Tests fail on main.",
+      "kind": "instruction",
+      "text": "Reconcile by vendor.",
       "origin": {
-        "type": "tool"
-      },
-      "evidence": ["s-2"]
-    },
-    {
-      "id": "s-2",
-      "kind": "hypothesis",
-      "text": "Flaky network.",
-      "origin": {
-        "type": "agent"
+        "type": "user"
       }
+    }
+  ],
+  "operations": [
+    {
+      "id": "op-1",
+      "kind": "action",
+      "description": "Post the reconciliation.",
+      "status": "planned",
+      "record": "s-1"
     }
   ]
 }

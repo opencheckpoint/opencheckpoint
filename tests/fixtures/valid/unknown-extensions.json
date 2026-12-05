@@ -9,28 +9,14 @@
   },
   "task": {
     "objective": "Reconcile the October vendor invoices against purchase orders.",
-    "status": "active",
-    "extensions": {
-      "com.example.tracker": {
-        "ticket": "FIN-221"
-      }
-    }
+    "status": "active"
   },
+  "summary": "## Requirements\n\n- req-ext: extension com.example.crm/v2 (optional)",
   "extensions": {
     "com.example.crm/v2": {
       "pipeline": "enterprise",
       "stage": 3
     },
     "org.example.labels": ["q4", "close"]
-  },
-  "continuation": {
-    "requirements": [
-      {
-        "id": "req-ext",
-        "kind": "extension",
-        "name": "com.example.crm/v2",
-        "necessity": "optional"
-      }
-    ]
   }
 }

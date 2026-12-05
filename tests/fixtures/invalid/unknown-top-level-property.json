@@ -11,5 +11,6 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "Fixture: no work recorded beyond the fields below.",
   "notes": "free text outside any defined field"
 }

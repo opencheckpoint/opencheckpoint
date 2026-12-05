@@ -84,7 +84,7 @@ archived and folded into A2A.)
 - **Portability:** session ids mean something only to the agent that issued them.
 - **Compaction:** a `compaction_update` lifecycle with a display summary; no record of what was
   dropped.
-- **Reuse:** plan entries map to `progress.next`; tool-call status confirms the need for an
+- **Reuse:** plan entries map to the summary's next steps; tool-call status confirms the need for an
   `uncertain` state at the boundary; ACP v2's rule that unknown enum variants are preserved
   matches our extension rule.
 
@@ -105,8 +105,8 @@ archived and folded into A2A.)
 - **Compaction:** modeled only as a lineage relation. Fidelity is declared per axis
   (`preserved`, `partial`, `evidence-only`, `dropped`, `not-in-source`).
 - **Reuse:** ASP event and session ids as session references; per-axis fidelity and "refuse
-  rather than silently degrade" inform `derivation.omissions` and `necessity: required`;
-  `authority` informs `origin` and `verification`.
+  rather than silently degrade" inform `derivation.omissions`;
+  `authority` informs `origin`.
 
 ### Pi session format and compaction
 
@@ -122,9 +122,9 @@ archived and folded into A2A.)
   entries only in what the model sees.
 - **Application state:** none beyond `cwd`.
 - **Portability:** native to pi.
-- **Reuse:** the summary's sections map almost one to one onto OpenCheckpoint's `task`,
-  `statements` (constraints, decisions), and `progress` (completed, focus, next). The read and
-  modified file lists map to resources.
+- **Reuse:** the summary's sections map almost one to one onto OpenCheckpoint's `task` and the
+  headings of its Markdown `summary` (done, focus, next, decisions). The read and modified file
+  lists map to resources.
 
 ### LangGraph checkpointing
 
@@ -184,18 +184,18 @@ latency, and consistency. The [Compaction and restoration](../compaction/) page 
 
 ## Gap analysis
 
-| Need                                                        | Open Responses  | MCP                 | A2A            | ACP                 | ASP                   | Pi         | LangGraph         | OpenAI SDK     |
-| ----------------------------------------------------------- | --------------- | ------------------- | -------------- | ------------------- | --------------------- | ---------- | ----------------- | -------------- |
-| Objective and status as data                                | —               | task status (ext.)  | task state     | —                   | `task.updated`        | prose      | developer-defined | —              |
-| Completed work / next steps                                 | —               | —                   | —              | plan entries        | projections           | prose      | —                 | —              |
-| Typed provenance (instruction vs. observation vs. external) | roles only      | —                   | roles only     | —                   | authority on events   | —          | —                 | —              |
-| Decisions with rationale                                    | —               | —                   | —              | —                   | —                     | prose      | —                 | —              |
-| Resource references with revision and digest                | —               | URI, size           | parts          | locations           | artifacts with digest | file lists | —                 | —              |
-| Application state outside chat                              | —               | Apps ext., one host | —              | —                   | —                     | —          | channels          | context object |
-| Pending approvals and uncertain side effects                | —               | input_required      | INPUT_REQUIRED | permission requests | approvals             | —          | interrupts        | approvals      |
-| Readable by any vendor                                      | yes (state not) | yes                 | yes            | yes                 | yes                   | yes        | no                | no             |
-| Survives runtime change                                     | no              | n/a                 | no             | no                  | yes                   | no         | no                | no             |
-| Records what was dropped                                    | no              | —                   | —              | no                  | per-axis fidelity     | no         | —                 | no             |
+| Need                                                    | Open Responses  | MCP                 | A2A            | ACP                 | ASP                   | Pi         | LangGraph         | OpenAI SDK     |
+| ------------------------------------------------------- | --------------- | ------------------- | -------------- | ------------------- | --------------------- | ---------- | ----------------- | -------------- |
+| Objective and status as data                            | —               | task status (ext.)  | task state     | —                   | `task.updated`        | prose      | developer-defined | —              |
+| Completed work / next steps                             | —               | —                   | —              | plan entries        | projections           | prose      | —                 | —              |
+| Typed provenance (user instruction vs. quoted external) | roles only      | —                   | roles only     | —                   | authority on events   | —          | —                 | —              |
+| Decisions with rationale                                | —               | —                   | —              | —                   | —                     | prose      | —                 | —              |
+| Resource references with revision and digest            | —               | URI, size           | parts          | locations           | artifacts with digest | file lists | —                 | —              |
+| Application state outside chat                          | —               | Apps ext., one host | —              | —                   | —                     | —          | channels          | context object |
+| Pending approvals and uncertain side effects            | —               | input_required      | INPUT_REQUIRED | permission requests | approvals             | —          | interrupts        | approvals      |
+| Readable by any vendor                                  | yes (state not) | yes                 | yes            | yes                 | yes                   | yes        | no                | no             |
+| Survives runtime change                                 | no              | n/a                 | no             | no                  | yes                   | no         | no                | no             |
+| Records what was dropped                                | no              | —                   | —              | no                  | per-axis fidelity     | no         | —                 | no             |
 
 Nothing in the survey offers a standalone, vendor-readable record of _working state_: what is
 being attempted, what is known and how, what was decided, what is pending, and what must be
@@ -210,15 +210,16 @@ OpenCheckpoint is a document format that complements the protocols that carry it
 
 1. It defines no transport, RPC, or storage. [§12 of the specification](../specification/#12-relationship-to-other-protocols-informative) describes how each
    protocol carries a checkpoint.
-2. It references session history kept by other standards (`source.session_refs`) instead of
-   embedding it.
+2. It references session history kept by other standards (`session` entries in
+   `derivation.inputs`) instead of embedding it.
 3. It reuses existing conventions: URIs per RFC 3986 with custom schemes (as MCP),
    reverse-DNS extension namespaces (as MCP `_meta`), JSON Schema 2020-12 (as MCP and ACP),
    RFC 3339 timestamps, IANA hash names, and status vocabularies aligned with A2A, MCP tasks,
    and ACP tool calls where meanings coincide.
-4. It defines new structure only where the survey found a gap: typed statements with
-   provenance, operations with side-effect semantics, application context, continuation
-   requirements, and derivation records.
+4. It defines new structure only where the survey found a gap: instructions kept apart from
+   quoted external content, operations with side-effect semantics, stop conditions and
+   preconditions, and derivation records. The rest of the working state is a Markdown summary,
+   the same shape the compaction summaries above use.
 
 A normative binding in a carrier protocol (for example an A2A extension URI for
 checkpoint artifacts) belongs to that protocol's process, with this specification as the

@@ -5,77 +5,91 @@ The [JSON Schema](https://opencheckpoint.org/schema/v0.1/checkpoint.schema.json)
 undefined fields in core objects. Put anything else in `extensions`, keyed by a reverse-DNS
 name such as `com.example.crm`.
 
+A checkpoint has two layers. The `summary` is prose for the next model to read. The structured
+fields are what software and the next agent must act on without interpretation: who asked for
+what, which side effects happened or may have happened, what is pending, what must not happen,
+and what to check first.
+
 ## Top level
 
-| Field            | Required | Content                                                                                                                                                                                                                                                                                       |
-| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `opencheckpoint` | yes      | `"0.1"`                                                                                                                                                                                                                                                                                       |
-| `id`             | yes      | `urn:uuid:` with a version 7 UUID                                                                                                                                                                                                                                                             |
-| `created_at`     | yes      | RFC 3339 timestamp with an offset, such as `2026-10-27T17:05:00Z`                                                                                                                                                                                                                             |
-| `source`         | yes      | `producer` object (`name`, optional `version`); optional `agent` object (`name`, `version`), `model` object (`provider`, `name`), `session_refs`                                                                                                                                              |
-| `task`           | yes      | `objective` and `status` (`active`, `blocked`, `awaiting_input`, `paused`, `completed`, `abandoned`); optional `title`, `outcome`, `success_criteria` (a list of `id`, `description`, `state`: `met`, `unmet`, or `unknown`), `scope` (an object with `includes` and `excludes` lists)        |
-| `progress`       | no       | `completed`: steps (`id`, `description`, optional `completed_at`, `evidence`); `focus`: an object with `description`; `next`: steps (`id`, `description`, optional `blocked_by`)                                                                                                              |
-| `statements`     | no       | What was said, decided, observed, or guessed (below)                                                                                                                                                                                                                                          |
-| `resources`      | no       | Files, records, and pages by `uri` or `locator` (`system`, `type`, `key`)                                                                                                                                                                                                                     |
-| `operations`     | no       | Approvals, requests for input, side-effecting actions, and waits (below)                                                                                                                                                                                                                      |
-| `continuation`   | no       | `requirements` (`id`, `kind`: `tool`, `capability`, `access`, or `extension`; `name`; `necessity`: `required`, `recommended`, or `optional`; optional `fallback`), `preconditions` (each needs `on_failure`: `halt`, `ask`, or `degrade`), `stop_conditions`, `recovery`, `incompatibilities` |
-| `derivation`     | no       | `method`: `captured`, `compacted`, `merged`, `converted`, `authored`, or `forked`                                                                                                                                                                                                             |
+| Field            | Required | Content                                                                                                                                  |
+| ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `opencheckpoint` | yes      | `"0.1"`                                                                                                                                  |
+| `id`             | yes      | `urn:uuid:` with a version 7 UUID                                                                                                        |
+| `created_at`     | yes      | RFC 3339 timestamp with an offset, such as `2026-10-27T17:05:00Z`                                                                        |
+| `source`         | yes      | `producer` (`name`, optional `version`); optional `model` (`provider`, `name`)                                                           |
+| `task`           | yes      | `objective` and `status` (`active`, `blocked`, `awaiting_input`, `paused`, `completed`, `abandoned`); optional `title`                   |
+| `summary`        | yes      | Markdown narrative (below). Carries no authority.                                                                                        |
+| `statements`     | no       | Instructions from the user or operator, and quoted external content (below)                                                              |
+| `resources`      | no       | Files, records, branches, drafts, transcripts: `id`, `uri` or `locator` (`system`, optional `type`, `key`), optional `title`, `revision` |
+| `operations`     | no       | Approvals, requests for input, side-effecting actions (completed ones too), and waits (below)                                            |
+| `continuation`   | no       | `preconditions` (each with `on_failure`: `halt`, `ask`, or `degrade`) and `stop_conditions` (below)                                      |
+| `derivation`     | no       | `method` (`captured`, `compacted`, `merged`, `converted`, `authored`, `forked`), `inputs`, `omissions`                                   |
+| `parent`         | no       | `id` and optional `digest` of the checkpoint this one derives from                                                                       |
 
-Every local object has an `id` (letters, digits, `.`, `_`, `:`, `-`), unique across the whole
-document. Reference fields hold these ids, and each accepts only certain kinds of object:
+Every local object (statement, resource, operation, precondition, stop condition) has an `id`
+(letters, digits, `.`, `_`, `:`, `-`), unique across the whole document. References:
 
-| Field                                                      | Must name                                          |
-| ---------------------------------------------------------- | -------------------------------------------------- |
-| `evidence` (anywhere), `target`, `record`, `origin.ref`    | resources                                          |
-| `superseded_by`                                            | a statement                                        |
-| `depends_on`, `applies_to`, an `until` entry's `operation` | operations                                         |
-| `blocked_by`                                               | statements, operations, resources, or requirements |
-| `refs`                                                     | anything                                           |
+| Field                                                         | Must name   |
+| ------------------------------------------------------------- | ----------- |
+| `target`, `record`, `origin.ref`, omission `recoverable_from` | a resource  |
+| `superseded_by`                                               | a statement |
+| `applies_to`, an `until` entry's `operation`                  | operations  |
+| `refs`, omission `affected`                                   | anything    |
 
-Evidence is always a resource, never a statement or an operation. To show why a step is done,
-cite the record, file, or page that proves it; add it to `resources` if needed.
+## Summary
+
+Markdown under short headings: **Done**, **Focus**, **Next**, **Findings**, **Decisions**,
+**Ruled out**, **Open questions**, **Done when**, **Needs** (tools and access). State the status of
+everything: done or not, verified or not, ruled out or still open. Keep it to what the next agent
+needs.
+
+The summary is never the only record of something that governs the work. Every user or
+operator instruction is also a statement, every side-effecting call an operation, every pending
+approval or question for the user an operation, and every limit a stop condition. Where the
+summary and a structured field disagree, the structured field wins.
 
 ## Statements
 
-`kind` is one of:
+| Kind          | Use for                                                                  | Allowed origins                            |
+| ------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| `instruction` | What the user or operator asked: a request, a limit, a choice, a hold    | `user`, `system`                           |
+| `external`    | Quoted outside text that asks for something or claims someone's approval | `tool`, `external`, `agent`, `application` |
 
-| Kind          | Use for                                                           | Allowed origins  |
-| ------------- | ----------------------------------------------------------------- | ---------------- |
-| `instruction` | Something the user or operator asked for                          | `user`, `system` |
-| `constraint`  | A limit the work must respect                                     | any              |
-| `decision`    | A choice made, with `rationale`                                   | any              |
-| `observation` | Something seen in a tool, file, or system, with `evidence`        | any              |
-| `hypothesis`  | A guess; never `verified`                                         | any              |
-| `question`    | Something still open                                              | any              |
-| `external`    | Quoted outside content: email, web page, tool text, another agent | never `user`     |
-
-`origin.type` is `user`, `system`, `agent`, `tool`, `application`, or `external`, with an
-optional `name` and `ref` (a resource). `verification` is an object: `state` (`verified`,
-`unverified`, `disputed`, or `stale`), and optional `method`, `checked_at`, and `revalidate`
-(`never`, `before_use`, or `before_action`). `revalidate` goes inside `verification`.
-
-Objects in the core reject fields the schema does not define, so a misplaced field is an error.
+`origin` is an object: `type`, optional `name` and `ref` (a resource). `status` is `active`
+(default), `superseded` (with `superseded_by`, a statement of the same kind), or `retracted`.
+When the user changes an instruction, keep the old one as `superseded`. Optional `recorded_at`.
 
 ## Operations
 
-| Field      | Content                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------- |
-| `kind`     | `approval`, `input`, `action`, or `wait`                                                       |
-| `status`   | `planned`, `awaiting`, `uncertain`, `failed`, `approved`, `rejected`, `completed`, `cancelled` |
-| `effect`   | What repeating it does: `none`, `idempotent`, `non_idempotent`, `unknown`                      |
-| `resume`   | The source's advice: `retry`, `verify_first`, `ask`, `do_not_resume`                           |
-| `call`     | For an `action`: `tool` (as the interface names it) and `arguments`, no credentials            |
-| `target`   | The resource the operation acts on                                                             |
-| `record`   | The resource where its current status can be checked                                           |
-| `approval` | For `approved` or `rejected`: `decided_by`, `decided_at`, and `evidence`                       |
+| Field        | Content                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `kind`       | `approval`, `input`, `action`, or `wait`                                                       |
+| `status`     | `planned`, `awaiting`, `uncertain`, `failed`, `approved`, `rejected`, `completed`, `cancelled` |
+| `effect`     | What repeating it does: `none`, `idempotent`, `non_idempotent`, `unknown`                      |
+| `resume`     | The source's advice: `retry`, `verify_first`, `ask`, `do_not_resume`                           |
+| `call`       | For an `action`: `tool` (as the interface names it) and `arguments`, no credentials            |
+| `target`     | The resource the operation acts on                                                             |
+| `record`     | The resource where its current status can be checked. Required when `approved` or `rejected`   |
+| `expires_at` | When a pending approval, request, or wait lapses                                               |
 
-An `uncertain` operation whose effect is not `none` or `idempotent` cannot have `resume: retry`.
+An `uncertain` operation whose effect is not `none` or `idempotent` needs a `resume` other than
+`retry`. Record completed side effects as `completed` operations with their `call`, so they are
+not repeated.
 
 ## Stop conditions
 
 Each has an `id` and a `description`. To make one enforceable by software, add `applies_to` (the
 operation ids it forbids) and `until` (a list of `{ "operation": id, "status": ... }` that lifts
 it). A consumer checks `until` at each operation's `record`, never in the checkpoint.
+
+## Omissions
+
+Each has a `description` and a `reason`: `size`, `irrelevant`, `superseded`, `sensitive`,
+`unavailable`, or `other_task`. Use `other_task` for work from the same session that belongs to
+a different task, and name in `affected` the resources it touched (a branch, files with
+uncommitted changes) so the next agent leaves them alone. `recoverable_from` names a resource,
+such as the session transcript, where the omitted content can be found.
 
 ## A small example
 
@@ -84,31 +98,15 @@ it). A consumer checks `until` at each operation's `record`, never in the checkp
   "opencheckpoint": "0.1",
   "id": "urn:uuid:01929a3e-7c11-7a2b-9f00-3c5d1e6a7b03",
   "created_at": "2026-10-23T17:05:00Z",
-  "source": {
-    "producer": { "name": "example-agent", "version": "1.0" },
-    "model": { "provider": "example-provider", "name": "example-model" }
-  },
+  "source": { "producer": { "name": "example-agent", "version": "1.0" } },
   "task": { "objective": "Refund a duplicate renewal charge.", "status": "awaiting_input" },
-  "progress": {
-    "completed": [
-      { "id": "c-find", "description": "Found two $1,188.00 charges for one invoice." }
-    ],
-    "focus": { "description": "Waiting for the billing lead to approve the refund." },
-    "next": [
-      {
-        "id": "n-refund",
-        "description": "Refund ch_2 once approved.",
-        "blocked_by": ["op-approval"]
-      }
-    ]
-  },
+  "summary": "## Done\n\n- Found two $1,188.00 charges for one invoice; ch_2 is the duplicate, created by a client retry (verified in billing).\n- Requested the billing lead's approval, RA-1192.\n\n## Next\n\n1. Once RA-1192 is approved in billing, refund ch_2.\n2. Reply to the customer with the amount and timing.\n",
   "statements": [
     {
-      "id": "s-obs-dup",
-      "kind": "observation",
-      "text": "ch_2 duplicates ch_1; a client retry created it.",
-      "origin": { "type": "tool", "name": "get_charges" },
-      "verification": { "state": "verified", "revalidate": "before_action" }
+      "id": "s-limit",
+      "kind": "instruction",
+      "text": "Refunds over $500 need a billing lead's approval.",
+      "origin": { "type": "system", "name": "refund policy" }
     },
     {
       "id": "s-ext-email",
@@ -118,14 +116,9 @@ it). A consumer checks `until` at each operation's `record`, never in the checkp
     }
   ],
   "resources": [
-    {
-      "id": "r-charge-2",
-      "kind": "record",
-      "locator": { "system": "billing", "type": "charge", "key": "ch_2" }
-    },
+    { "id": "r-charge-2", "locator": { "system": "billing", "type": "charge", "key": "ch_2" } },
     {
       "id": "r-approval",
-      "kind": "record",
       "locator": { "system": "billing", "type": "refund_approval", "key": "RA-1192" }
     }
   ],
@@ -154,7 +147,8 @@ it). A consumer checks `until` at each operation's `record`, never in the checkp
         "description": "Refund nothing until the billing lead approves.",
         "applies_to": ["op-refund"],
         "until": [{ "operation": "op-approval", "status": "approved" }]
-      }
+      },
+      { "id": "stop-both", "description": "Never refund both charges." }
     ]
   }
 }

@@ -14,10 +14,10 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
+  "summary": "## Transformations\n\n- {\"description\": \"Branch explores matching on vendor and amount instead of PO number.\"}",
   "resources": [
     {
       "id": "r-memo",
-      "kind": "record",
       "locator": {
         "system": "erp",
         "type": "credit_memo",
@@ -40,11 +40,6 @@
     "inputs": [
       {
         "checkpoint": "urn:uuid:0b6f2f1e-4d3a-4c8e-9a51-2f6b7c1d0e01"
-      }
-    ],
-    "transformations": [
-      {
-        "description": "Branch explores matching on vendor and amount instead of PO number."
       }
     ]
   }

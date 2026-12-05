@@ -19,28 +19,27 @@ through MCP is still untrusted input.
 
 ## Referencing MCP resources
 
-A checkpoint resource can carry an MCP resource URI directly in `uri`, including custom schemes.
-Use `resolver` to hint which server can resolve it:
+A checkpoint resource can carry an MCP resource URI directly in `uri`, including custom schemes:
 
 ```json
 {
   "id": "r-design-doc",
-  "kind": "document",
   "uri": "docs://projects/atlas/design.md",
-  "resolver": { "protocol": "mcp", "hint": { "server": "docs" } },
+  "title": "Atlas design doc",
   "revision": "2026-10-20T11:00:00Z"
 }
 ```
 
-The hint names a server, never credentials. The destination resolves the URI through its own
-MCP connections, with its own authorization.
+If the destination needs to know which server resolves the URI, the summary can say so. The
+destination resolves the URI through its own MCP connections, with its own authorization.
 
 ## Mapping
 
 | MCP                                                                                    | OpenCheckpoint                                               |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `Resource.uri`, `mimeType`, `size`                                                     | `resource.uri`, `media_type`, `size`                         |
-| `Annotations.lastModified`                                                             | `resource.revision` or `observed_at`                         |
+| `Resource.uri`, `title`                                                                | `resource.uri`, `title`                                      |
+| `Annotations.lastModified`                                                             | `resource.revision`                                          |
+| A `tools/call` with a side effect                                                      | an `action` operation whose `call.tool` is the tool's name   |
 | `input_required` result                                                                | an `operation` with `kind: input`, `status: awaiting`        |
 | Tasks extension status `working`, `input_required`, `completed`, `failed`, `cancelled` | `task.status` and operation status, where the meanings match |
 | `_meta` reverse-DNS keys                                                               | `extensions` reverse-DNS keys (same convention)              |

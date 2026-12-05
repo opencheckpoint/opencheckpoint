@@ -11,59 +11,40 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "awaiting_input"
   },
+  "summary": "## Next\n\n- Post the credit memo once approved. BLOCKED BY: op-post-memo.",
   "resources": [
     {
       "id": "r-credit-memo",
-      "kind": "record",
       "locator": {
         "system": "erp",
         "type": "credit_memo",
         "key": "CM-2291"
-      },
-      "availability": "available"
+      }
     },
     {
       "id": "r-approval-ticket",
-      "kind": "record",
       "locator": {
         "system": "approvals",
         "type": "request",
         "key": "APR-7710"
-      },
-      "availability": "available"
+      }
     }
   ],
   "operations": [
     {
       "id": "op-post-memo",
       "kind": "approval",
-      "description": "Post credit memo CM-2291 for $4,180.00.",
+      "description": "Post credit memo CM-2291 for $4,180.00. (from controller; requested 2026-10-20T17:00:00Z)",
       "status": "awaiting",
       "target": "r-credit-memo",
-      "requested_from": "controller",
-      "requested_at": "2026-10-20T17:00:00Z",
       "expires_at": "2026-10-27T17:00:00Z"
     },
     {
       "id": "op-writeoff",
       "kind": "approval",
-      "description": "Write off $12.40 rounding difference.",
+      "description": "Write off $12.40 rounding difference. (approval decided by controller, at 2026-10-20T17:20:00Z, scope: write-offs under $25, evidence: r-approval-ticket)",
       "status": "approved",
-      "approval": {
-        "decided_by": "controller",
-        "decided_at": "2026-10-20T17:20:00Z",
-        "scope": "write-offs under $25",
-        "evidence": ["r-approval-ticket"]
-      }
+      "record": "r-approval-ticket"
     }
-  ],
-  "progress": {
-    "next": [
-      {
-        "id": "n-post",
-        "description": "Post the credit memo once approved.",
-        "blocked_by": ["op-post-memo"]
-      }
-    ]
-  }
+  ]
 }

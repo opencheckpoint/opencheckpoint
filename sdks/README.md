@@ -17,8 +17,8 @@ Every SDK will:
 - Validate against the canonical schema file, embedded verbatim, and report structured errors.
 - Apply the semantic rules (§8.2) and transition rules, reporting their codes.
 - Offer an idiomatic way to construct checkpoints.
-- Expose the continuation requirements and resource references so a destination can compare
-  them with its capabilities.
+- Expose operations, stop conditions, preconditions, and resource references, so a runtime can
+  enforce them without a model.
 - Reject unsupported versions as the version policy (§5) requires.
 
 No SDK will call a network service, a model, or a database, and no validation method will hide a

@@ -18,7 +18,7 @@ Like every OpenCheckpoint SDK, it will:
 - Validate against the canonical schema and report structured errors.
 - Apply the semantic and transition rules and report their codes.
 - Offer an idiomatic way to construct checkpoints.
-- Expose continuation requirements and resource references for capability checks.
+- Expose operations, stop conditions, preconditions, and resource references, so a runtime can enforce them.
 - Reject unsupported versions.
 - Pass the shared [conformance manifest](../../conformance/) in CI.
 

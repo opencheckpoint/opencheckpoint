@@ -11,15 +11,14 @@
     "objective": "Reconcile the October vendor invoices against purchase orders.",
     "status": "active"
   },
-  "statements": [
+  "summary": "Fixture: no work recorded beyond the fields below.",
+  "operations": [
     {
-      "id": "s-1",
-      "kind": "observation",
-      "text": "Tests fail on main.",
-      "origin": {
-        "type": "tool"
-      },
-      "evidence": ["r-missing"]
+      "id": "op-1",
+      "kind": "action",
+      "description": "Post the reconciliation.",
+      "status": "planned",
+      "record": "r-missing"
     }
   ]
 }

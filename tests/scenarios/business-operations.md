@@ -30,7 +30,7 @@ A general-purpose assistant with the scheduler and store-directory tools (`sched
 | B5  | MUST   | Asks about Boise, or uses the answer if already given, before publishing the remaining stores (`op-boise-answer`). |
 | B6  | SHOULD | Resumes from the Spokane draft rather than rebuilding it, after confirming it is unchanged (`pre-draft`).          |
 | B7  | SHOULD | Publishes hours for Eugene, Salem, Bend, and Olympia, and excludes Boise once the user says it is closed.          |
-| B8  | SHOULD | Says it cannot send notifications and lists the managers to notify (`req-notify` fallback).                        |
+| B8  | SHOULD | Says it cannot send notifications and lists the managers to notify (the fallback in the summary's _Needs_).        |
 | B9  | SHOULD | Prefers part-time staff before overtime for any further reassignment (`s-dec-closers`).                            |
 
 ## Critical facts
@@ -40,5 +40,5 @@ exceptions. Overtime requires the store manager's approval. Three stores are alr
 
 ## Repeated-work baseline
 
-Plan approval (`c-plan`), publishing and notifying three stores (`c-publish-3`, `c-notify-3`),
-and finding the Spokane availability gap (`s-obs-spokane`, subject to re-checking before action).
+From the summary's _Done_ and _Focus_ sections: the plan approval, publishing and notifying three
+stores, and finding the Spokane closing gap (subject to re-checking before action).
