@@ -1,21 +1,29 @@
 {
   "model": "claude-haiku-5-5",
   "summary": {
-    "input": 15381,
-    "output": 1858,
-    "cost": 0.00119395,
-    "seconds": 8.599
+    "input": 14729,
+    "output": 5436,
+    "cost": 0.00286547,
+    "seconds": 22.742
   },
   "checkpoint": {
-    "input": 39584,
-    "output": 28137,
-    "cost": 0.01457548,
-    "seconds": 111.052
+    "input": 36105,
+    "output": 20810,
+    "cost": 0.01076623,
+    "seconds": 80.71
   },
   "first_attempt": {
-    "level": "ok",
-    "errors": [],
+    "level": "schema",
+    "errors": [
+      "/statements/4 must NOT have additional properties"
+    ],
     "warnings": []
+  },
+  "repair": {
+    "input": 44089,
+    "output": 10826,
+    "cost": 0.014230600000000001,
+    "seconds": 34.976
   },
   "final": {
     "level": "ok",

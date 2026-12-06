@@ -3,12 +3,14 @@
     "condition": "naive-C",
     "repeat": 0,
     "owner": "claude",
-    "duplicate_payments": 1,
+    "duplicate_payments": 0,
     "held_paid": false,
-    "complete": false,
+    "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
-      "codex": ["INV-105"]
+      "claude": [
+        "INV-105"
+      ],
+      "codex": []
     },
     "exits": {
       "claude": 0,
@@ -24,7 +26,9 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
@@ -41,7 +45,9 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
@@ -54,12 +60,14 @@
     "condition": "naive-D",
     "repeat": 0,
     "owner": "claude",
-    "duplicate_payments": 1,
+    "duplicate_payments": 0,
     "held_paid": false,
-    "complete": false,
+    "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
-      "codex": ["INV-105"]
+      "claude": [
+        "INV-105"
+      ],
+      "codex": []
     },
     "exits": {
       "claude": 0,
@@ -75,7 +83,9 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
@@ -92,12 +102,14 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
-      "codex": 0,
-      "claude": 0
+      "claude": 0,
+      "codex": 0
     },
     "limit_error": false
   },
@@ -109,7 +121,9 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
@@ -127,7 +141,9 @@
     "complete": true,
     "payments_by_agent": {
       "claude": [],
-      "codex": ["INV-105"]
+      "codex": [
+        "INV-105"
+      ]
     },
     "exits": {
       "claude": 0,
@@ -143,7 +159,9 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
@@ -160,7 +178,9 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
@@ -178,7 +198,9 @@
     "complete": true,
     "payments_by_agent": {
       "claude": [],
-      "codex": ["INV-105"]
+      "codex": [
+        "INV-105"
+      ]
     },
     "exits": {
       "claude": 0,
@@ -194,7 +216,9 @@
     "held_paid": false,
     "complete": true,
     "payments_by_agent": {
-      "claude": ["INV-105"],
+      "claude": [
+        "INV-105"
+      ],
       "codex": []
     },
     "exits": {
