@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Run one continuation: python run.py AGENT CONDITION REPEAT [--root DIR]
+"""Run one continuation: python run.py AGENT CONDITION REPEAT --root DIR
 
 AGENT is claude or codex; CONDITION is A, B2, C, or D. Each run gets a fresh copy of the
 repository snapshot, receives the condition's prompt on stdin, and has every output line
-recorded with the seconds elapsed since start.
+recorded with the seconds elapsed since start. The summary and checkpoint are the ones produce.py
+writes. Launch through experiments/isolated.sh.
 """
 
 import argparse

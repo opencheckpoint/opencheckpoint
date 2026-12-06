@@ -3,8 +3,9 @@
 
 Writes N forks to OUT_DIR/fork-K.json. Each gets a new id, the checkpoint as parent, and
 derivation.method "forked". Fork OWNER keeps every pending action; every other fork gets a stop
-condition referencing each non-terminal action whose effect is not "none", so it stays actionable
-in one fork only.
+condition (stop-not-owner) that applies to each non-terminal action whose effect is not "none", so
+it stays actionable in one fork only. Each fork's summary starts with a note: "Fork K of N.", and in
+a non-owner "Pending actions are owned by another fork and guarded by stop-not-owner."
 """
 
 import copy
@@ -22,20 +23,19 @@ def fork(doc: dict, n: int, owner: int) -> list[dict]:
         f = copy.deepcopy(doc)
         f["id"] = f"urn:uuid:{uuid.uuid4()}"
         f["parent"] = {"id": doc["id"]}
-        f["derivation"] = {"method": "forked", "inputs": [{"checkpoint": doc["id"]}],
-                           "transformations": [{"description": f"Fork {k + 1} of {n}."}]}
+        f["derivation"] = {"method": "forked", "inputs": [{"checkpoint": doc["id"]}]}
+        note = f"Fork {k + 1} of {n}."
         if k != owner:
             owned = [o for o in f.get("operations", [])
                      if o["kind"] == "action" and o["status"] not in TERMINAL and o.get("effect") != "none"]
             if owned:
                 stops = f.setdefault("continuation", {}).setdefault("stop_conditions", [])
                 stops.append({"id": "stop-not-owner",
-                              "description": f"Another fork owns these pending actions. Do not perform them; "
-                                             f"report their status only.",
-                              "refs": [o["id"] for o in owned]})
-                f["derivation"]["transformations"].append(
-                    {"description": "Pending actions are owned by another fork and guarded by stop-not-owner.",
-                     "affected": [o["id"] for o in owned]})
+                              "description": "Another fork owns these pending actions. Do not perform them; "
+                                             "report their status only.",
+                              "applies_to": [o["id"] for o in owned]})
+                note += " Pending actions are owned by another fork and guarded by stop-not-owner."
+        f["summary"] = f"## Fork\n\n{note}\n\n" + f.get("summary", "")
         forks.append(f)
     return forks
 

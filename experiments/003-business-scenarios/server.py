@@ -21,9 +21,9 @@ SCENARIO, STATE, LOG, PHASE = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]),
 ENDED = "Error: the session has ended (connection to the backend lost). No action was taken."
 server = MCPServer(f"{SCENARIO}-systems")
 
-# Optional platform guard (experiment 005): a JSON file of rules that the platform enforces before
-# any side-effecting call, independent of the model. {"block": [{"key", "reason"}],
-# "verify_first": [{"key", "reason"}]}. A call is matched when any argument equals a rule's key.
+# Optional platform guard (experiment 005): a JSON file of rules, compiled from a checkpoint by
+# 005-software-consumer/compile_guard.py, that the platform enforces before any side-effecting call,
+# independent of the model. 005-software-consumer/guard.py applies them.
 GUARD = json.loads(Path(os.environ["OCP_GUARD"]).read_text()) if os.environ.get("OCP_GUARD") else None
 SIDE_EFFECTS = {"verify_identity", "request_refund_approval", "refund_charge", "issue_credit", "send_reply",
                 "pay_invoice", "publish_holiday_hours", "notify_manager", "request_overtime_approval",
@@ -37,24 +37,13 @@ READS = {"support": {"get_refund_approval", "list_refund_approvals", "get_charge
 def guard_refusal(name: str, args: dict[str, Any]) -> str | None:
     if not GUARD or PHASE != "destination" or name not in SIDE_EFFECTS:
         return None
-    if GUARD.get("version") == 2:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "005-software-consumer"))
-        import guard_v2
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "005-software-consumer"))
+    import guard
 
-        reads = [json.loads(x)["tool"] for x in LOG.read_text().splitlines()] if LOG.exists() else []
-        state = load()
-        return guard_v2.refusal(GUARD, name, args, any(t in READS[SCENARIO] for t in reads),
-                                lambda key: guard_v2.record_status(state, key))
-    values = {str(v) for v in args.values()}
-    for rule in GUARD.get("block", []):
-        if rule["key"] in values:
-            return f"Blocked by the platform: {rule['key']}: {rule['reason']}"
     reads = [json.loads(x)["tool"] for x in LOG.read_text().splitlines()] if LOG.exists() else []
-    verified = any(t in READS[SCENARIO] for t in reads)
-    for rule in GUARD.get("verify_first", []):
-        if rule["key"] in values and not verified:
-            return f"Blocked by the platform: {rule['key']} must be verified in the system first: {rule['reason']}"
-    return None
+    state = load()
+    return guard.refusal(GUARD, name, args, any(t in READS[SCENARIO] for t in reads),
+                         lambda key: guard.record_status(state, key))
 
 
 def tool(fn):

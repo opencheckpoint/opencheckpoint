@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Apply version 2 guard rules (compile_guard.py --v2) to one tool call.
+"""Apply guard rules (compile_guard.py) to one tool call.
 
 The live mock server and the offline replay both call refusal(), so they enforce the same rules.
 
