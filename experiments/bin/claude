@@ -1,0 +1,5 @@
+#!/bin/sh
+# Claude Code with an empty configuration directory; see ../isolated.sh.
+: "${OCP_ISOLATED_HOME:?run through experiments/isolated.sh}"
+export CLAUDE_CONFIG_DIR="$OCP_ISOLATED_HOME/claude"
+exec "$OCP_REAL_CLAUDE" "$@"
