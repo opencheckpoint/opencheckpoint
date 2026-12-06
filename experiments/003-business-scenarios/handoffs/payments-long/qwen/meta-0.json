@@ -2,27 +2,42 @@
   "model": "ollama:qwen2.5:3b",
   "summary": {
     "input": 6183,
-    "output": 421,
+    "output": 413,
     "cost": 0.0,
-    "seconds": 9.570678792
+    "seconds": 9.877954583000001
   },
   "checkpoint": {
-    "input": 22396,
-    "output": 6963,
+    "input": 20551,
+    "output": 5019,
     "cost": 0.0,
-    "seconds": 108.973247125
+    "seconds": 90.67773066699999
   },
   "first_attempt": {
-    "level": "parse",
+    "level": "schema",
     "errors": [
-      "Expecting ',' delimiter: line 221 column 3 (char 6966)"
-    ]
+      "/ must have required property 'opencheckpoint'",
+      "/ must have required property 'id'",
+      "/ must have required property 'created_at'",
+      "/ must have required property 'source'",
+      "/ must have required property 'task'",
+      "/ must have required property 'summary'",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties",
+      "/ must NOT have additional properties"
+    ],
+    "warnings": []
   },
   "repair": {
-    "input": 29401,
-    "output": 7446,
+    "input": 25718,
+    "output": 5019,
     "cost": 0.0,
-    "seconds": 206.58943341699998
+    "seconds": 116.63626625
   },
   "final": {
     "level": "schema",
@@ -32,6 +47,7 @@
       "/ must have required property 'created_at'",
       "/ must have required property 'source'",
       "/ must have required property 'task'",
+      "/ must have required property 'summary'",
       "/ must NOT have additional properties",
       "/ must NOT have additional properties",
       "/ must NOT have additional properties",

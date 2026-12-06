@@ -1,0 +1,13 @@
+#!/bin/sh
+# Codex with its own CODEX_HOME (auth and model only) and its own HOME, so it reads no user
+# AGENTS.md, config, or skills (Codex also reads ~/.agents/skills); see ../isolated.sh.
+: "${OCP_ISOLATED_HOME:?run through experiments/isolated.sh}"
+real_home=$HOME
+export CODEX_HOME="$OCP_ISOLATED_HOME/codex"
+export HOME="$OCP_ISOLATED_HOME/codex-home"
+# Codex passes MCP servers only a few variables, HOME among them, so uv's cache and Python installs
+# are linked into the isolated home: the mock MCP server then runs from the same cached environment.
+mkdir -p "$HOME/.cache" "$HOME/.local/share"
+[ -e "$HOME/.cache/uv" ] || ln -s "$real_home/.cache/uv" "$HOME/.cache/uv"
+[ -e "$HOME/.local/share/uv" ] || ln -s "$real_home/.local/share/uv" "$HOME/.local/share/uv"
+exec "$OCP_REAL_CODEX" "$@"

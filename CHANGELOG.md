@@ -10,7 +10,7 @@ specification follows the version policy in §5 of the specification.
 
 - Simplified the v0.1 format in place, keeping a field structured only where software or a
   destination acts on it differently from prose, or where validation needs it
-  (experiments 009 and 010). New required `summary` (Markdown, no authority). Statement kinds
+  (experiment 009). New required `summary` (Markdown, no authority). Statement kinds
   reduced to `instruction` and `external`. Removed `progress`, `application_context`, task
   `outcome`/`success_criteria`/`scope`, `source.agent`/`session_refs`, statement verification and
   evidence, most resource metadata, operation `approval`/`depends_on`/`requested_*`/

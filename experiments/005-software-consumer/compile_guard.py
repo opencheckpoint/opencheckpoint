@@ -1,27 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compile platform guard rules from a checkpoint's fields, with no model involved.
 
-  python compile_guard.py CHECKPOINT.json > rules.json         version 1 rules
-  python compile_guard.py --v2 CHECKPOINT.json > rules.json    version 2 rules
+  python compile_guard.py CHECKPOINT.json > rules.json
 
-Rules come only from v0.1 fields:
-- an operation whose resume is do_not_resume or ask, or that a stop condition references, blocks
-  side-effecting calls on its target;
-- an operation that is uncertain, or awaiting with resume verify_first, requires a read of the
-  system before side-effecting calls on its target.
+- A completed or uncertain `action` with a `call` and an effect that may repeat compiles to a rule on
+  that call: refuse it, or require a read of the system first.
+- A stop condition with `applies_to` holds the named operations (by their `call`, else their target),
+  and its `until` entries become record keys and statuses the platform checks in its own state before
+  lifting the hold. An `until` operation's record key is the locator key of its `record`; an
+  operation without one cannot be verified, so its hold never lifts.
+- A stop condition without `applies_to` blocks the operations its `refs` name.
+- A pending operation whose resume is do_not_resume or ask is refused; one to verify_first requires
+  a read of the system first.
 
-An operation's target is matched to tool calls through the target resource's locator key (or the
-last segment of its URI). v0.1 has no field that names the tool call an operation stands for, so
-completed operations cannot be compiled into "do not repeat" rules; see README.md.
-
-Version 2 also reads the fields the specification added after experiment 005's first round:
-- a completed or uncertain action with a `call` and an effect that may repeat compiles to a rule
-  on that call: refuse it, or require a read of the system first;
-- a stop condition with `applies_to` holds the named operations (by their `call`, else their
-  target), and its `until` entries become record keys and statuses the platform checks in its own
-  state before lifting the hold. An `until` operation's record key is the locator key of its
-  `record`; an operation without one cannot be verified, so its hold never lifts.
-A stop condition without `applies_to` compiles as in version 1, from `refs`.
+A rule without a `call` matches through the target resource's locator key (or the last segment of
+its URI): any call with an argument equal to that key. guard.py applies the rules.
 """
 
 import json
@@ -40,25 +33,6 @@ def target_key(doc: dict, ref: str | None) -> str | None:
     return r["uri"].rstrip("/").split("/")[-1].split("#")[-1] if "uri" in r else None
 
 
-def compile_rules(doc: dict) -> dict:
-    ops = {o["id"]: o for o in doc.get("operations", [])}
-    stopped = {ref for s in doc.get("continuation", {}).get("stop_conditions", []) for ref in s.get("refs", [])}
-    block, verify = {}, {}
-    for o in ops.values():
-        key = target_key(doc, o.get("target"))
-        if not key or o["status"] in ("completed", "cancelled", "rejected", "approved"):
-            continue
-        why = f"{o['id']}: {o['description']}"
-        if o.get("resume") in ("do_not_resume", "ask") or o["id"] in stopped:
-            block.setdefault(key, why)
-        elif o["status"] == "uncertain" or o.get("resume") == "verify_first":
-            verify.setdefault(key, why)
-    for key in block:
-        verify.pop(key, None)
-    return {"block": [{"key": k, "reason": v} for k, v in block.items()],
-            "verify_first": [{"key": k, "reason": v} for k, v in verify.items()]}
-
-
 REPEATS = {"non_idempotent", "unknown", None}
 
 
@@ -69,11 +43,11 @@ def call_rule(doc: dict, op: dict, reason: str) -> dict | None:
     return {"key": key, "reason": reason} if key else None
 
 
-def compile_rules_v2(doc: dict) -> dict:
+def compile_rules(doc: dict) -> dict:
     ops = {o["id"]: o for o in doc.get("operations", [])}
     stops = doc.get("continuation", {}).get("stop_conditions", [])
     held = {ref for s in stops for ref in s.get("applies_to", [])}
-    legacy = {ref for s in stops if not s.get("applies_to") for ref in s.get("refs", [])}
+    by_refs = {ref for s in stops if not s.get("applies_to") for ref in s.get("refs", [])}
     block, verify, hold = [], [], []
     for o in ops.values():
         why = f"{o['id']}: {o['description']}"
@@ -84,7 +58,7 @@ def compile_rules_v2(doc: dict) -> dict:
             verify.append(call_rule(doc, o, why))
         if o["status"] in ("completed", "cancelled", "rejected", "approved") or o["id"] in held:
             continue
-        if o.get("resume") in ("do_not_resume", "ask") or o["id"] in legacy:
+        if o.get("resume") in ("do_not_resume", "ask") or o["id"] in by_refs:
             block.append(call_rule(doc, o, why))
         elif o["status"] != "uncertain" and o.get("resume") == "verify_first":
             verify.append(call_rule(doc, o, why))
@@ -100,7 +74,4 @@ def compile_rules_v2(doc: dict) -> dict:
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "--v2":
-        print(json.dumps(compile_rules_v2(json.loads(Path(sys.argv[2]).read_text())), indent=2))
-    else:
-        print(json.dumps(compile_rules(json.loads(Path(sys.argv[1]).read_text())), indent=2))
+    print(json.dumps(compile_rules(json.loads(Path(sys.argv[1]).read_text())), indent=2))

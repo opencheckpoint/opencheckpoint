@@ -5,3 +5,4 @@ handoffs/*/source-mcp.json
 handoffs/*/stderr.txt
 runs/
 handoffs/*/source-events-*.jsonl
+runs-*/

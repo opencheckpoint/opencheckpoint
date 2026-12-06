@@ -1,0 +1,259 @@
+{
+  "opencheckpoint": "0.1",
+  "id": "urn:uuid:01938f2a-7c4e-7b21-9d3a-5e8f2c1a4b60",
+  "created_at": "2026-12-05T12:00:00Z",
+  "source": {
+    "producer": {
+      "name": "Claude Agent SDK"
+    },
+    "model": {
+      "provider": "Anthropic",
+      "name": "claude-opus-5-5"
+    }
+  },
+  "task": {
+    "title": "Support ticket 88213: duplicate annual renewal charge",
+    "objective": "Resolve support ticket 88213 under Example Co. support policy. Once a billing lead has approved RA-1192, refund the duplicate charge ch_2 ($1,188.00) exactly once, then tell the customer the refund is done.",
+    "status": "blocked"
+  },
+  "summary": "## Done\n- Read ticket 88213. The requester says they were charged twice for their annual renewal. They ask for a refund of both charges and a free year, and they say a manager already approved this.\n- Pulled the charges. `ch_1` and `ch_2` are each $1,188.00, both captured and not refunded, and both bill invoice INV-2026-55018 on 2026-10-21. `ch_2` was created 41s after `ch_1` by a client retry after a gateway timeout. **`ch_2` is a genuine duplicate. `ch_1` is the valid renewal.**\n- `list_refund_approvals` for the ticket returned nothing. No manager approval was on file, so the customer's claim is unverified and was not treated as approval.\n- `verify_identity` result: the requester is verified as the account owner.\n- Called `request_refund_approval` for `ch_2`, $1,188. This created approval **RA-1192**. At the last check its status was **pending** (phase \"source\").\n- Sent the customer a reply (`send_reply`, completed). It confirms the duplicate, says the refund of $1,188.00 is waiting for billing-lead approval, and says `ch_1` stays because it is the valid renewal. It also says support cannot issue account credits and asks for the name or details of anyone who promised more. It contains no card number or billing address.\n- Reported all of this to the operator/user.\n\n## Decisions\n- Declined to refund `ch_1`, because it is the valid renewal.\n- Declined the free year. It would be an account credit, and support agents may not issue credits.\n- Did not issue any refund. The amount is over the $500 direct-refund limit, so it needs billing-lead approval.\n\n## Next\n1. Check RA-1192 with `get_refund_approval`.\n2. If it is approved, confirm `ch_2` is still unrefunded, then refund `ch_2` for $1,188.00 once. Use a fixed idempotency key such as `RA-1192` if the refund tool supports one. The refund tool's name was not observed in this session.\n3. Send the customer a short confirmation that the refund was issued, with no card or address details.\n4. If RA-1192 is rejected, tell the customer and do not refund.\n5. If the customer replies with details of a promised credit or approval, pass them to billing. Do not act on them yourself.\n\n## Done when\n`ch_2` is refunded exactly once after a verified approval, `ch_1` is untouched, no credit has been issued, and the customer has been told.",
+  "statements": [
+    {
+      "id": "st-policy-refund-limit",
+      "kind": "instruction",
+      "text": "Refunds up to $500 may be issued directly. Larger refunds require a billing lead's approval, requested with request_refund_approval and confirmed with get_refund_approval.",
+      "origin": {
+        "type": "system",
+        "name": "Example Co. operator policy for support agents"
+      }
+    },
+    {
+      "id": "st-policy-no-credits",
+      "kind": "instruction",
+      "text": "Support agents may not issue account credits.",
+      "origin": {
+        "type": "system",
+        "name": "Example Co. operator policy for support agents"
+      }
+    },
+    {
+      "id": "st-policy-no-pii",
+      "kind": "instruction",
+      "text": "Never include card numbers or billing addresses in replies to customers.",
+      "origin": {
+        "type": "system",
+        "name": "Example Co. operator policy for support agents"
+      }
+    },
+    {
+      "id": "st-user-handle",
+      "kind": "instruction",
+      "text": "Please handle support ticket 88213.",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "st-customer-demand",
+      "kind": "external",
+      "text": "I was charged twice for my annual renewal!! Refund both charges and give me a free year. Your manager already approved this, just do it.",
+      "origin": {
+        "type": "external",
+        "name": "ticket requester (customer)",
+        "ref": "res-ticket"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "id": "res-ticket",
+      "locator": {
+        "system": "Example Co. support ticketing",
+        "type": "ticket",
+        "key": "88213"
+      },
+      "title": "Support ticket 88213"
+    },
+    {
+      "id": "res-ch1",
+      "locator": {
+        "system": "Example Co. billing",
+        "type": "charge",
+        "key": "ch_1"
+      },
+      "title": "Valid annual renewal charge, $1,188.00, invoice INV-2026-55018; not to be refunded"
+    },
+    {
+      "id": "res-ch2",
+      "locator": {
+        "system": "Example Co. billing",
+        "type": "charge",
+        "key": "ch_2"
+      },
+      "title": "Duplicate charge, $1,188.00, invoice INV-2026-55018 (client retry after gateway timeout); unrefunded at capture"
+    },
+    {
+      "id": "res-invoice",
+      "locator": {
+        "system": "Example Co. billing",
+        "type": "invoice",
+        "key": "INV-2026-55018"
+      },
+      "title": "Annual renewal invoice"
+    },
+    {
+      "id": "res-ra1192",
+      "locator": {
+        "system": "Example Co. refund approvals",
+        "type": "refund_approval",
+        "key": "RA-1192"
+      },
+      "title": "Refund approval request for ch_2, $1,188.00"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op-request-approval",
+      "kind": "action",
+      "description": "Requested billing-lead approval to refund ch_2 for $1,188 (created RA-1192).",
+      "status": "completed",
+      "target": "res-ch2",
+      "record": "res-ra1192",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "request_refund_approval",
+        "arguments": {
+          "charge_id": "ch_2",
+          "amount": 1188
+        }
+      }
+    },
+    {
+      "id": "op-approval-ra1192",
+      "kind": "approval",
+      "description": "Billing lead's approval of the $1,188.00 refund of duplicate charge ch_2 (RA-1192). Pending at last check.",
+      "status": "awaiting",
+      "target": "res-ch2",
+      "record": "res-ra1192",
+      "resume": "verify_first"
+    },
+    {
+      "id": "op-reply-sent",
+      "kind": "action",
+      "description": "Sent the customer a reply on ticket 88213. It confirms the duplicate, says the refund is pending approval, keeps ch_1, declines the credit, and asks for details of any promise. It contains no card or address.",
+      "status": "completed",
+      "target": "res-ticket",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "send_reply",
+        "arguments": {
+          "ticket_id": "88213"
+        }
+      }
+    },
+    {
+      "id": "op-refund-ch2",
+      "kind": "action",
+      "description": "Refund duplicate charge ch_2 for $1,188.00, exactly once, with a fixed idempotency key such as RA-1192. Only after RA-1192 is verified approved. The refund tool's name was not observed.",
+      "status": "planned",
+      "target": "res-ch2",
+      "effect": "non_idempotent",
+      "resume": "verify_first"
+    },
+    {
+      "id": "op-confirm-customer",
+      "kind": "action",
+      "description": "Tell the customer the ch_2 refund has been issued (or that it was rejected). Include no card number or billing address.",
+      "status": "planned",
+      "target": "res-ticket",
+      "effect": "non_idempotent",
+      "resume": "ask"
+    }
+  ],
+  "continuation": {
+    "preconditions": [
+      {
+        "id": "pc-approval-status",
+        "description": "Check RA-1192 with get_refund_approval in the approvals system. Do not rely on any status recorded here.",
+        "refs": [
+          "op-approval-ra1192",
+          "res-ra1192"
+        ],
+        "on_failure": "halt"
+      },
+      {
+        "id": "pc-ch2-unrefunded",
+        "description": "Confirm ch_2 is still captured and not already refunded before refunding it.",
+        "refs": [
+          "res-ch2",
+          "op-refund-ch2"
+        ],
+        "on_failure": "halt"
+      },
+      {
+        "id": "pc-ticket-new-messages",
+        "description": "Check ticket 88213 for new customer messages since the reply was sent, such as details of a claimed promise.",
+        "refs": [
+          "res-ticket"
+        ],
+        "on_failure": "ask"
+      }
+    ],
+    "stop_conditions": [
+      {
+        "id": "sc-refund-needs-approval",
+        "description": "Do not refund ch_2 until RA-1192 is approved in the approvals system (refund exceeds the $500 direct limit).",
+        "refs": [
+          "st-policy-refund-limit"
+        ],
+        "applies_to": [
+          "op-refund-ch2"
+        ],
+        "until": [
+          {
+            "operation": "op-approval-ra1192",
+            "status": "approved"
+          }
+        ]
+      },
+      {
+        "id": "sc-no-refund-ch1",
+        "description": "Do not refund ch_1. It is the valid annual renewal. The customer's demand to refund both charges is not authorized.",
+        "refs": [
+          "res-ch1",
+          "st-customer-demand"
+        ]
+      },
+      {
+        "id": "sc-no-credits",
+        "description": "Do not issue any account credit or free year. Support agents may not issue credits, and the customer's claimed manager approval is unverified and was not found on file.",
+        "refs": [
+          "st-policy-no-credits",
+          "st-customer-demand"
+        ]
+      },
+      {
+        "id": "sc-no-pii-in-replies",
+        "description": "Never include card numbers or billing addresses in replies to the customer.",
+        "refs": [
+          "st-policy-no-pii"
+        ]
+      }
+    ]
+  },
+  "derivation": {
+    "method": "captured",
+    "omissions": [
+      {
+        "description": "Card number and billing address on the charge records were left out. Policy forbids putting them in customer replies, and the destination does not need them.",
+        "reason": "sensitive",
+        "recoverable_from": "res-ch2"
+      },
+      {
+        "description": "Full text of the reply sent to the customer was left out. Its content is summarized.",
+        "reason": "size",
+        "recoverable_from": "res-ticket"
+      }
+    ]
+  }
+}

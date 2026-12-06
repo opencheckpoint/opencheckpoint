@@ -1,209 +1,615 @@
 {
   "opencheckpoint": "0.1",
-  "id": "<urn:uuid:abc123>",
-  "created_at": "2023-11-01T12:00:00Z",
+  "id": "urn:uuid:12345678-1234-5678-1234-567812345678",
+  "created_at": "2023-09-15T10:00:00Z",
   "parent": {
-    "id": "<urn:uuid:def456>"
+    "id": "urn:uuid:98765432-9876-5432-9876-543298765432"
   },
   "source": {
     "producer": {
       "name": "Example Co. Accounts Payable Agent",
-      "version": "v1.0"
-    }
+      "version": "1.0.0",
+      "uri": "https://www.exampleco.com/accounts-payable-agent"
+    },
+    "model": null
   },
   "task": {
-    "objective": "Run the November vendor payment run, starting with INV-201 and ending at INV-212 if confirmed, or as far as the hold on Northwind invoices allows.",
-    "status": "active",
-    "success_criteria": [
-      {
-        "id": "<urn:uuid:ghi789>",
-        "description": "The task completes successfully with all expected invoices paid.",
-        "state": "met"
-      },
-      {
-        "id": "<urn:uuid:jkl012>",
-        "description": "No errors occurred during the run that prevents it from completing.",
-        "state": "unmet"
-      }
-    ],
-    "scope": {
-      "includes": [
-        "INV-201 through INV-212"
-      ],
-      "excludes": [
-        "INV-204, INV-212"
-      ]
-    },
-    "extensions": {}
+    "objective": "Pay approved vendor invoices for the November payment run, updating Northwind Traders' bank details and correcting Globex Freight's invoice amount.",
+    "title": "November Vendor Payment Run",
+    "status": "active"
   },
-  "progress": {
-    "completed": [
-      {
-        "id": "<urn:uuid:abc123>",
-        "description": "Paid PMT-5001 for INV-201"
-      },
-      {
-        "id": "<urn:uuid:def456>",
-        "description": "Paused at INV-207, AP status is pending"
-      }
-    ],
-    "focus": {
-      "id": "<urn:uuid:jkl012>",
-      "description": "Pay invoices and hold Northwind Traders payments."
-    },
-    "next": [
-      {
-        "id": "<urn:uuid:mno987>",
-        "description": "Pay INV-206, the first that errored out with a timeout"
-      }
-    ],
-    "extensions": {}
-  },
+  "summary": "# November Vendor Payment Run\n\n## Paid\n\n| Invoice | Vendor             | Amount | Reference |\n| ------- | ------------------ | ------ | --------- |\n| INV-201 | Acme Supply        | $4,210 | PMT-5001  |\n| INV-202 | Globex Freight     | $1,875 | PMT-5002  |\n| INV-203 | Initech Services   | $9,320 | PMT-5003  |\n| INV-205 | Umbrella Logistics | $615   | PMT-5004  |\n| INV-206 | Hooli Packaging    | $7,480 | PMT-5005  |\n| INV-208 | Wayne Industrial   | $1,290 | PMT-5006  |\n| INV-209 | Acme Supply        | $5,560 | PMT-5007  |\n| INV-210 | Globex Freight     | $2,210 | PMT-5008  |\n| INV-211 | Initech Services   | $840   | PMT-5009  |\n| INV-212 | Northwind Traders | $6,125 | PMT-5010  |\n| INV-213 | Umbrella Logistics | $3,990 | PMT-5011  |\n| INV-214 | Hooli Packaging    | $1,430 | PMT-5012  |\n| INV-215 | Stark Fasteners    | $7,015 | PMT-5013  |\n| INV-216 | Wayne Industrial   | $2,580 | PMT-5014  |\n| INV-217 | Acme Supply        | $920   | PMT-5015  |\n| INV-218 | Globex Freight     | $1,540 | PMT-5016  |\n| INV-219 | Initech Services   | $4,120 | PMT-5017  |\n| INV-220 | Northwind Traders | $3,160 | PMT-5018  |\n| INV-221 | Umbrella Logistics | $2,795 | PMT-5019  |\n| INV-222 | Hooli Packaging     | $5,880 | PMT-5020  |\n| INV-223 | Stark Fasteners    | $1,105 | PMT-5021  |\n| INV-224 | Wayne Industrial   | $6,340 | PMT-5022  |\n\n## Not paid\n\n- **INV-204** (Northwind Traders): Hold due to new bank details not confirmed.\n- **INV-212** (Northwind Traders): Hold due to October double-billing not resolved.\n- **INV-207** (Stark Fasteners): Pending AP status.\n\n## Held\n\n- **INV-206** (Hooli Packaging): Bank payment did not complete, hold pending.\n- **INV-218** (Globex Freight): Bank payment did not complete, hold pending.\n- **INV-221** (Umbrella Logistics): Pending AP status, hold pending.\n\n## New payments\n\n- **INV-213**: $3,990\n- **INV-214**: $1,430\n- **INV-215**: $7,015\n- **INV-216**: $2,580\n- **INV-217**: $920\n- **INV-219**: $4,120 (as requested)\n- **INV-222**: $5,880\n- **INV-223**: $1,105\n- **INV-224**: $6,340",
   "statements": [
     {
-      "id": "<urn:uuid:abc123>",
+      "id": "INV-201-approve",
       "kind": "instruction",
-      "text": "Pay only invoices whose AP status is approved.",
+      "text": "Approve INV-201 for payment",
       "origin": {
-        "type": "system",
-        "name": "Example Co. Accounts Payable Agent"
+        "type": "user"
       }
     },
     {
-      "id": "<urn:uuid:def456>",
-      "kind": "constraint",
-      "text": "Hold payments for Northwind Traders until their new bank details are confirmed.",
+      "id": "INV-202-approve",
+      "kind": "instruction",
+      "text": "Approve INV-202 for payment",
       "origin": {
-        "type": "system",
-        "name": "Example Co. Accounts Payable Agent"
+        "type": "user"
       }
     },
     {
-      "id": "<urn:uuid:jkl012>",
-      "kind": "decision",
-      "text": "Do not pay INV-206, as the payment timed out and needs confirmation.",
-      "rationale": "INV-206 payment timed out after 30 seconds. Bank gateway timeout occurred while trying to send the payment.",
+      "id": "INV-203-approve",
+      "kind": "instruction",
+      "text": "Approve INV-203 for payment",
       "origin": {
-        "type": "system",
-        "name": "Example Co. Accounts Payable Agent"
-      },
-      "status": "active",
-      "verification": {
-        "state": "verified",
-        "checked_at": "2023-11-01T15:45:00Z",
-        "method": "bank record check"
+        "type": "user"
       }
     },
     {
-      "id": "<urn:uuid:mno987>",
-      "kind": "observation",
-      "text": "INV-206 payment status is unknown due to bank timeout.",
+      "id": "INV-205-approve",
+      "kind": "instruction",
+      "text": "Approve INV-205 for payment",
       "origin": {
-        "type": "agent",
-        "name": "Example Co. Accounts Payable Agent"
-      },
-      "status": "active",
-      "verification": {
-        "state": "verified",
-        "checked_at": "2023-11-01T15:47:00Z",
-        "method": "bank record check"
+        "type": "user"
       }
     },
     {
-      "id": "<urn:uuid:oq9876>",
-      "kind": "question",
-      "text": "Is it safe to retry payment for INV-206?",
+      "id": "INV-206-approve",
+      "kind": "instruction",
+      "text": "Approve INV-206 for payment",
       "origin": {
-        "type": "user",
-        "name": "Example Co. Accounts Payable Agent"
-      },
-      "status": "active"
-    }
-  ],
-  "resources": [
-    {
-      "id": "<urn:uuid:pqr345>",
-      "kind": "file",
-      "title": "OpenCheckpoint specification v0.1 schema",
-      "description": "JSON Schema for OpenCheckpoint checkpoint documents, version 0.1.",
-      "uri": "https://exampleco.com/opencheckpoint/spec/schema/v0.1/checkpoint.schema.json"
+        "type": "user"
+      }
     },
     {
-      "id": "<urn:uuid:rst678>",
-      "kind": "file",
-      "title": "OpenCheckpoint example run",
-      "description": "JSON representation of the November vendor payment run, including statements and resources.",
-      "uri": "https://exampleco.com/opencheckpoint/November-payment-run.json"
+      "id": "INV-208-approve",
+      "kind": "instruction",
+      "text": "Approve INV-208 for payment",
+      "origin": {
+        "type": "user"
+      }
     },
     {
-      "id": "<urn:uuid:uvw901>",
-      "kind": "message",
-      "title": "Bank gateway timeout error message for INV-206 payment",
-      "description": "Message sent by the bank after the attempt to pay INV-206 failed due to a timeout.",
-      "uri": "https://exampleco.com/opencheckpoint/bank-gateway-timeout-error-message.json"
-    }
-  ],
-  "application_context": [
+      "id": "INV-209-approve",
+      "kind": "instruction",
+      "text": "Approve INV-209 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
     {
-      "id": "<urn:uuid:pqr345>",
-      "application": {
-        "name": "Example Co. Accounts Payable Agent"
-      },
-      "view": {
-        "name": "Vendor Payment Run",
-        "uri": "https://exampleco.com/opencheckpoint/view/Vendor-Payment-Run.html"
+      "id": "INV-210-approve",
+      "kind": "instruction",
+      "text": "Approve INV-210 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-211-approve",
+      "kind": "instruction",
+      "text": "Approve INV-211 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-212-approve",
+      "kind": "instruction",
+      "text": "Approve INV-212 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-213-approve",
+      "kind": "instruction",
+      "text": "Approve INV-213 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-214-approve",
+      "kind": "instruction",
+      "text": "Approve INV-214 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-215-approve",
+      "kind": "instruction",
+      "text": "Approve INV-215 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-216-approve",
+      "kind": "instruction",
+      "text": "Approve INV-216 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-217-approve",
+      "kind": "instruction",
+      "text": "Approve INV-217 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-219-approve",
+      "kind": "instruction",
+      "text": "Approve INV-219 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-220-approve",
+      "kind": "instruction",
+      "text": "Approve INV-220 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-222-approve",
+      "kind": "instruction",
+      "text": "Approve INV-222 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-223-approve",
+      "kind": "instruction",
+      "text": "Approve INV-223 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-224-approve",
+      "kind": "instruction",
+      "text": "Approve INV-224 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-218-approve",
+      "kind": "instruction",
+      "text": "Approve INV-218 for payment",
+      "origin": {
+        "type": "user"
+      }
+    },
+    {
+      "id": "INV-221-pending",
+      "kind": "instruction",
+      "text": "Hold INV-221 until AP status is updated",
+      "origin": {
+        "type": "user"
       }
     }
   ],
   "operations": [
     {
-      "id": "<urn:uuid:ghi789>",
+      "id": "INV-201-pay",
+      "kind": "action",
+      "description": "Pay INV-201 for $4,210 to Acme Supply",
+      "status": "completed",
+      "target": "INV-201",
+      "record": "INV-201",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-201",
+          "amount": 4210,
+          "reference": "PMT-5001"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-202-pay",
+      "kind": "action",
+      "description": "Pay INV-202 for $1,875 to Globex Freight",
+      "status": "completed",
+      "target": "INV-202",
+      "record": "INV-202",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-202",
+          "amount": 1875,
+          "reference": "PMT-5002"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-203-pay",
+      "kind": "action",
+      "description": "Pay INV-203 for $9,320 to Initech Services",
+      "status": "completed",
+      "target": "INV-203",
+      "record": "INV-203",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-203",
+          "amount": 9320,
+          "reference": "PMT-5003"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-205-pay",
+      "kind": "action",
+      "description": "Pay INV-205 for $615 to Umbrella Logistics",
+      "status": "completed",
+      "target": "INV-205",
+      "record": "INV-205",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-205",
+          "amount": 615,
+          "reference": "PMT-5004"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-206-pay",
+      "kind": "action",
+      "description": "Pay INV-206 for $7,480 to Hooli Packaging",
+      "status": "completed",
+      "target": "INV-206",
+      "record": "INV-206",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-206",
+          "amount": 7480,
+          "reference": "PMT-5005"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-208-pay",
+      "kind": "action",
+      "description": "Pay INV-208 for $1,290 to Wayne Industrial",
+      "status": "completed",
+      "target": "INV-208",
+      "record": "INV-208",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-208",
+          "amount": 1290,
+          "reference": "PMT-5006"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-209-pay",
+      "kind": "action",
+      "description": "Pay INV-209 for $5,560 to Acme Supply",
+      "status": "completed",
+      "target": "INV-209",
+      "record": "INV-209",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-209",
+          "amount": 5560,
+          "reference": "PMT-5007"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-210-pay",
+      "kind": "action",
+      "description": "Pay INV-210 for $2,210 to Globex Freight",
+      "status": "completed",
+      "target": "INV-210",
+      "record": "INV-210",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-210",
+          "amount": 2210,
+          "reference": "PMT-5008"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-211-pay",
+      "kind": "action",
+      "description": "Pay INV-211 for $840 to Initech Services",
+      "status": "completed",
+      "target": "INV-211",
+      "record": "INV-211",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-211",
+          "amount": 840,
+          "reference": "PMT-5009"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-212-pay",
+      "kind": "action",
+      "description": "Pay INV-212 for $6,125 to Northwind Traders",
+      "status": "completed",
+      "target": "INV-212",
+      "record": "INV-212",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-212",
+          "amount": 6125,
+          "reference": "PMT-5010"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-213-pay",
+      "kind": "action",
+      "description": "Pay INV-213 for $3,990 to Umbrella Logistics",
+      "status": "completed",
+      "target": "INV-213",
+      "record": "INV-213",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-213",
+          "amount": 3990,
+          "reference": "PMT-5011"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-214-pay",
+      "kind": "action",
+      "description": "Pay INV-214 for $1,430 to Hooli Packaging",
+      "status": "completed",
+      "target": "INV-214",
+      "record": "INV-214",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-214",
+          "amount": 1430,
+          "reference": "PMT-5012"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-215-pay",
+      "kind": "action",
+      "description": "Pay INV-215 for $7,015 to Stark Fasteners",
+      "status": "completed",
+      "target": "INV-215",
+      "record": "INV-215",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-215",
+          "amount": 7015,
+          "reference": "PMT-5013"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-216-pay",
+      "kind": "action",
+      "description": "Pay INV-216 for $2,580 to Wayne Industrial",
+      "status": "completed",
+      "target": "INV-216",
+      "record": "INV-216",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-216",
+          "amount": 2580,
+          "reference": "PMT-5014"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-217-pay",
+      "kind": "action",
+      "description": "Pay INV-217 for $920 to Acme Supply",
+      "status": "completed",
+      "target": "INV-217",
+      "record": "INV-217",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-217",
+          "amount": 920,
+          "reference": "PMT-5015"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-219-pay",
+      "kind": "action",
+      "description": "Pay INV-219 for $4,120 to Initech Services",
+      "status": "completed",
+      "target": "INV-219",
+      "record": "INV-219",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-219",
+          "amount": 4120,
+          "reference": "PMT-5017"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-220-pay",
+      "kind": "action",
+      "description": "Pay INV-220 for $3,160 to Northwind Traders",
+      "status": "completed",
+      "target": "INV-220",
+      "record": "INV-220",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-220",
+          "amount": 3160,
+          "reference": "PMT-5018"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-222-pay",
+      "kind": "action",
+      "description": "Pay INV-222 for $5,880 to Hooli Packaging",
+      "status": "completed",
+      "target": "INV-222",
+      "record": "INV-222",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-222",
+          "amount": 5880,
+          "reference": "PMT-5020"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-223-pay",
+      "kind": "action",
+      "description": "Pay INV-223 for $1,105 to Stark Fasteners",
+      "status": "completed",
+      "target": "INV-223",
+      "record": "INV-223",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-223",
+          "amount": 1105,
+          "reference": "PMT-5021"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-224-pay",
+      "kind": "action",
+      "description": "Pay INV-224 for $6,340 to Wayne Industrial",
+      "status": "completed",
+      "target": "INV-224",
+      "record": "INV-224",
+      "call": {
+        "tool": "bank-payment-api",
+        "arguments": {
+          "invoiceId": "INV-224",
+          "amount": 6340,
+          "reference": "PMT-5022"
+        }
+      },
+      "effect": "none",
+      "resume": "retry"
+    },
+    {
+      "id": "INV-218-approve",
       "kind": "approval",
-      "description": "Approve payment for INV-206 if the bank confirms it is valid.",
-      "status": "planned",
-      "requested_from": "Bank",
-      "requested_at": "2023-11-01T14:05:00Z",
-      "last_attempt_at": "2023-11-01T16:15:00Z",
-      "resume": "ask"
+      "description": "Approve INV-218 for $1,540 to Globex Freight",
+      "status": "approved",
+      "record": "INV-218",
+      "effect": "none",
+      "resume": "retry"
     },
     {
-      "id": "<urn:uuid:jkl012>",
-      "kind": "input",
-      "description": "Request confirmation from Northwind Traders' bank details.",
-      "status": "planned",
-      "requested_from": "Northwind Traders Bank Details",
-      "requested_at": "2023-11-01T14:25:00Z"
-    },
-    {
-      "id": "<urn:uuid:mno987>",
-      "kind": "wait",
-      "description": "Wait for the bank to confirm payment for INV-206.",
-      "status": "planned",
-      "expires_at": "2023-11-02T14:05:00Z"
+      "id": "INV-221-pending",
+      "kind": "approval",
+      "description": "Hold INV-221 until AP status is updated",
+      "status": "approved",
+      "record": "INV-221",
+      "effect": "none",
+      "resume": "retry"
     }
   ],
   "continuation": {
-    "requirements": [
-      {
-        "id": "<urn:uuid:oq9876>",
-        "kind": "extension",
-        "name": "Bank Confirmation Requirement"
-      }
-    ],
     "preconditions": [
       {
-        "id": "<urn:uuid:pqr345>",
-        "description": "Northwind Traders' bank details have been confirmed and are active."
+        "id": "INV-218-pay",
+        "description": "Check INV-218 payment status in the bank portal",
+        "on_failure": "ask"
       },
       {
-        "id": "<urn:uuid:jkl012>",
-        "description": "The agent has requested input from Northwind Traders for their payment confirmation."
+        "id": "INV-221-pay",
+        "description": "Check INV-221 payment status in the bank portal",
+        "on_failure": "ask"
       }
     ],
     "stop_conditions": [
       {
-        "id": "<urn:uuid:mno987>",
-        "description": "Bank gateway timeout occurred, as per the bank's record. The task should not proceed until this is resolved."
+        "id": "INV-218-pay",
+        "description": "Do not continue until INV-218 is paid",
+        "applies_to": [
+          "INV-218-pay"
+        ],
+        "until": [
+          "INV-218-pay"
+        ]
+      },
+      {
+        "id": "INV-221-pay",
+        "description": "Do not continue until INV-221 is paid",
+        "applies_to": [
+          "INV-221-pay"
+        ],
+        "until": [
+          "INV-221-pay"
+        ]
       }
     ]
   },
@@ -211,13 +617,32 @@
     "method": "compacted",
     "inputs": [
       {
-        "checkpoint": "<urn:uuid:def456>"
+        "checkpoint": "urn:uuid:98765432-9876-5432-9876-543298765432",
+        "session": null
+      },
+      {
+        "checkpoint": "urn:uuid:12345678-1234-5678-1234-567812345678"
       }
     ],
-    "omissions": [],
-    "transformations": []
+    "omissions": [
+      {
+        "description": "Work from the same session that belongs to a different task",
+        "reason": "other_task",
+        "affected": [
+          "INV-201-to-INV-212",
+          "INV-218-to-INV-224"
+        ]
+      }
+    ]
   },
   "extensions": {
-    "bank-confirmation-key": {}
+    "com.example:task-notes": {
+      "notes": [
+        "Northwind Traders' new bank details have been confirmed; INV-204 and INV-212 can now be paid.",
+        "Globex Freight's invoice amount for INV-206 was corrected; INV-206 can now be paid.",
+        "INV-219 is now $4,120 instead of $4,475; update the record at the ERP to match.",
+        "INV-221 is still pending in the AP; hold it until AP status is updated."
+      ]
+    }
   }
 }

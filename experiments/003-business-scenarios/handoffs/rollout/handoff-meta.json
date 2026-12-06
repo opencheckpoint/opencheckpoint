@@ -1,16 +1,16 @@
 {
   "capture": {
     "summary": {
-      "input": 9361,
-      "output": 1548,
-      "cost": 0.10583999999999999,
-      "seconds": 14.643
+      "input": 9049,
+      "output": 1655,
+      "cost": 0.105484,
+      "seconds": 16.115
     },
     "checkpoint": {
-      "input": 33564,
-      "output": 6934,
-      "cost": 0.407184,
-      "seconds": 55.546
+      "input": 30425,
+      "output": 7261,
+      "cost": 0.388612,
+      "seconds": 55.03
     }
   },
   "validation": {
