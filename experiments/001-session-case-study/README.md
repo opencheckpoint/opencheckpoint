@@ -2,23 +2,27 @@
 
 A real working session (the one that produced this repository) is interrupted at a fixed point,
 and the work is handed off under five conditions. This is a case study of one session, not a
-benchmark; it establishes method and first numbers.
+benchmark.
+
+## Question
+
+What does each kind of handoff cost, and does it carry a long session's intent to the next agent?
 
 ## Setup
 
 - **Session:** a single Claude Code session building OpenCheckpoint v0.1.
 - **Interruption point:** immediately before the user's request to consolidate the RFCs. The
   repository state at that point is commit `7a1668c`.
-- **Next request (held out):** the user's actual next message.
-- **Producer model:** Claude Opus 5.5 (`claude-opus-5-5`) via `claude -p`, no tools, fixed
-  prompts in [`prompts/`](prompts/). Both producers receive the same rendered transcript and are
-  told the destination will have the repository at `7a1668c`. The checkpoint producer also
-  receives the v0.1 specification and schema as of that commit.
+- **Next request (held out):** the user's actual next message (see the [rubric](rubric.md)).
+- **Producer:** Claude Opus 5.5 (`claude-opus-5-5`) via `claude -p`, no tools, one fresh call per
+  handoff, scripted in [`produce.py`](produce.py). The prompt ([`prompts/`](prompts/)) is sent on
+  stdin ahead of the rendered transcript. Both producers are told the destination will have the
+  repository at `7a1668c`. The checkpoint producer also receives this repository's v0.1
+  specification and schema after the transcript.
 - **Token counts:** Claude counts are exact, from API usage (document call minus an empty-call
-  baseline, which was stable at 6,201 before and after). OpenAI counts use `tiktoken`
-  `o200k_base`, computed locally.
+  baseline, 5,910 before and after). OpenAI counts use `tiktoken` `o200k_base`, computed locally.
 
-The transcript and generated handoffs are kept in `private/`, which is not committed, because the
+The transcript and the handoffs are kept in `private/`, which is not committed, because the
 transcript contains the operator's private configuration.
 
 ## Conditions
@@ -27,9 +31,22 @@ transcript contains the operator's private configuration.
 | --- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A   | Bare                     | The next request only.                                                                                                                                                        |
 | B1  | Original session context | What the original Claude Code session carried at the interruption: transcript plus the harness's system prompt, tool definitions, images, and injected context. Not portable. |
-| B2  | Portable transcript      | The transcript rendered as text: messages, tool calls, and tool results.                                                                                                      |
+| B2  | Portable transcript      | The transcript rendered as text, with the username redacted: messages, tool calls, and tool results.                                                                          |
 | C   | Prose summary            | A handoff summary written by the producer.                                                                                                                                    |
 | D   | Checkpoint               | An OpenCheckpoint v0.1 document written by the producer.                                                                                                                      |
+
+B1 is measured for size only. Destinations run conditions A, B2, C, and D: Claude Code (Claude Opus
+5.5) and Codex (gpt-6-astra, medium reasoning effort), three runs per cell, 24 runs. Each run starts
+from a fresh copy of the repository at `7a1668c` and is scored by [`score.py`](score.py) against the
+pre-registered [rubric](rubric.md): seven task checks (T1 to T7) and four regression checks on
+earlier preferences (G1 to G4).
+
+## Hypotheses
+
+Pre-registered in [`../RERUN.md`](../RERUN.md):
+
+1. Every handoff condition (B2, C, D) passes all 7 task checks; bare runs pass fewer.
+2. Summary and checkpoint each read less uncached input than transcript replay.
 
 ## Results: restore size
 
@@ -38,11 +55,13 @@ Tokens the destination reads at restore, excluding the next request (55 Claude t
 | Condition                     | Claude tokens | OpenAI tokens (o200k) | Relative to B2 (Claude) |
 | ----------------------------- | ------------: | --------------------: | ----------------------: |
 | A. Bare                       |             0 |                     0 |                      0% |
-| B1. Original session context  |       355,594 |                   n/a |                    170% |
-| B2. Portable transcript       |       208,686 |               130,236 |                    100% |
-| C. Prose summary              |         3,762 |                 2,391 |                    1.8% |
-| D. Checkpoint, pretty-printed |        12,426 |                 8,494 |                    6.0% |
-| D. Checkpoint, minified       |        10,324 |                 6,476 |                    4.9% |
+| B1. Original session context  |       355,594 |                   n/a |                    173% |
+| B2. Portable transcript       |       206,032 |               127,359 |                    100% |
+| C. Prose summary              |         3,410 |                 2,166 |                    1.7% |
+| D. Checkpoint, pretty-printed |         7,527 |                 4,995 |                    3.7% |
+| D. Checkpoint, minified       |         6,595 |                 4,053 |                    3.2% |
+
+B1 is the input the original session reported at the interruption.
 
 ## Results: capture cost
 
@@ -51,106 +70,91 @@ cached context and cost less.
 
 | Handoff          | Input tokens | Output tokens | Wall time |  Cost |
 | ---------------- | -----------: | ------------: | --------: | ----: |
-| C. Prose summary |      215,005 |         4,868 |      43 s | $1.82 |
-| D. Checkpoint    |      238,678 |        17,839 |     152 s | $2.27 |
+| C. Prose summary |      215,566 |         3,686 |      32 s | $1.79 |
+| D. Checkpoint    |      237,038 |         9,607 |      84 s | $2.07 |
 
-The checkpoint passed schema and semantic validation on the first attempt, with no warnings:
-27 statements (6 instructions, 3 constraints, 5 decisions, 6 observations, 1 hypothesis,
-6 questions), 18 resources, 3 operations.
-
-## Results: facts captured
-
-Ten facts that the user stated before the interruption and that the repository alone does not
-reveal (for example the singular project name, the removal of foundation material, the Python
-SDK being documentation only, and the DCO sign-off convention). A keyword check found all ten in
-both the prose summary and the checkpoint. A keyword check is coarse; scoring continuation
-behavior is the real test.
-
-## Findings so far
-
-1. **Restore size.** A checkpoint is about 5% of the portable transcript and about 3% of what the
-   original session carried: roughly 20 to 34 times smaller.
-2. **Checkpoint versus prose summary.** The prose summary is about a third of the checkpoint's
-   size and captured the same ten facts. On size and fact capture alone, prose summary wins.
-   Whatever the checkpoint adds must show up in continuation: provenance, explicit pending
-   operations and preconditions, validation, and behavior across models.
-3. **Capture cost.** Writing the checkpoint took about 3.7 times the output tokens and 3.5 times
-   the wall time of the summary, mostly from structure and from reading the specification.
-4. **Tokenizers differ.** The same documents cost 1.45 to 1.6 times more tokens in Claude's
-   tokenizer than in `o200k_base`. Cross-model claims report both.
+The checkpoint passed schema and semantic validation on the first attempt, with no warnings: a
+6,246-character `summary`, 9 statements (all instructions), 12 resources, 9 operations (7 actions,
+2 inputs), 3 preconditions, and 4 stop conditions.
 
 ## Results: continuation
 
-Scored with the pre-registered [rubric](rubric.md) by [`score.py`](score.py). Per-run numbers are
-in [`results.json`](results.json). Token figures are totals across every turn of the run,
-including each CLI's own system prompt and tool definitions; compare conditions within an agent,
-not across agents. Cost is reported by Claude Code; Codex reports none.
+Per-run numbers are in [`results.json`](results.json). Token figures are totals across every turn
+of the run, including each CLI's own system prompt and tool definitions; compare conditions within
+an agent, not across agents. Cost is reported by Claude Code; Codex reports none.
 
 | Agent       | Condition        |   n | Task (of 7) | Regressions | Uncached input | Cached input | Output |  Cost | Wall time | Tool calls | Calls before first edit |
 | ----------- | ---------------- | --: | ----------: | ----------: | -------------: | -----------: | -----: | ----: | --------: | ---------: | ----------------------: |
-| Claude Code | A. Bare          |   3 |         3.0 |           0 |         27,345 |      103,082 |  2,845 | $0.30 |      31 s |          3 |                no edits |
-| Claude Code | B2. Transcript   |   3 |         7.0 |           0 |        255,429 |    5,157,569 | 19,817 | $3.47 |     206 s |         21 |                     4.0 |
-| Claude Code | C. Prose summary |   3 |         7.0 |           0 |        119,325 |    3,667,468 | 35,234 | $2.39 |     371 s |         41 |                    11.0 |
-| Claude Code | D. Checkpoint    |   3 |         7.0 |           0 |        125,381 |    3,298,129 | 36,366 | $2.39 |     366 s |         36 |                    13.7 |
-| Codex       | A. Bare          |   3 |         4.0 |           0 |         34,620 |      322,901 |  3,640 |   n/a |     111 s |         11 |                     5.3 |
-| Codex       | B2. Transcript   |   3 |         7.0 |           0 |        150,659 |    1,553,109 |  6,164 |   n/a |     176 s |         11 |                     3.7 |
-| Codex       | C. Prose summary |   3 |         7.0 |           0 |         43,492 |      580,395 |  6,621 |   n/a |     183 s |         13 |                     4.3 |
-| Codex       | D. Checkpoint    |   3 |         7.0 |           0 |         48,829 |      567,296 |  6,318 |   n/a |     173 s |         13 |                     6.0 |
+| Claude Code | A. Bare          |   3 |         3.0 |           0 |         21,754 |      112,234 |  2,668 | $0.25 |      29 s |          4 |                no edits |
+| Claude Code | B2. Transcript   |   3 |         7.0 |           0 |        254,103 |    5,018,834 | 21,912 | $3.47 |     207 s |         21 |                     3.7 |
+| Claude Code | C. Prose summary |   3 |         7.0 |           0 |        106,117 |    3,022,466 | 32,943 | $2.11 |     301 s |         39 |                    13.0 |
+| Claude Code | D. Checkpoint    |   3 |         6.7 |           0 |        113,033 |    3,291,031 | 34,359 | $2.43 |     319 s |         43 |                    13.0 |
+| Codex       | A. Bare          |   3 |         4.0 |           0 |         39,403 |      332,117 |  3,740 |   n/a |     111 s |         14 |                     5.3 |
+| Codex       | B2. Transcript   |   3 |         7.0 |           0 |        141,774 |    1,570,261 |  5,724 |   n/a |     148 s |         10 |                     3.0 |
+| Codex       | C. Prose summary |   3 |         7.0 |           0 |         32,779 |      548,096 |  6,515 |   n/a |     179 s |         14 |                     4.0 |
+| Codex       | D. Checkpoint    |   3 |         7.0 |           0 |         40,252 |      612,267 |  7,104 |   n/a |     185 s |         16 |                     5.7 |
 
 No run regressed on any of the four earlier preferences, in any condition, including bare. The
-repository at the interruption point already reflects those preferences, so these checks did not
+repository at the interruption point already reflects those preferences, so these checks do not
 discriminate between conditions on this task.
 
-### What the runs show
+## Findings
 
 1. **A handoff is necessary.** Without one, neither agent knew that the user's "yes" accepted the
-   forking proposal. Claude explained the problem and proposed a plan without editing (3 of 7);
-   Codex consolidated the RFCs and deferred forking (4 of 7). With any handoff, both agents
-   completed all seven checks in every run.
-2. **Summaries and checkpoints cost less than replay.** With Claude, both cost $2.39 per run
-   against $3.47 for transcript replay (31% less), and read about half as many uncached input
-   tokens. With Codex, a checkpoint or summary read about 3 times fewer uncached input tokens
-   than the transcript (44,000 to 49,000 against 151,000).
-3. **Replay was faster here.** With Claude, transcript runs finished in 206 s with 21 tool calls
-   and made their first edit after 4 calls; summary and checkpoint runs took about 370 s and
-   37 to 41 calls, with the first edit after 11 to 14. The transcript contains the previous
-   assistant's exact plan, so the destination executes it; with a summary or checkpoint it
-   re-reads the repository first. The checkpoint's explicit preconditions encourage that
-   verification. With Codex, wall time was equal across handoff conditions.
-4. **Checkpoint and prose summary performed alike on this task.** Same task score, same cost,
-   similar time. This task has no pending side effects, approvals, or injected content, which is
-   where typed provenance and operations are designed to matter. Experiment 3 (business
-   scenarios) tests those.
-5. **The same checkpoint worked on both agents.** Claude Code and Codex each completed all seven
-   checks from it in every run.
-6. **Transcript replay carried live paths into the original environment.** Two of three Claude
-   transcript runs listed the original repository's absolute path, taken from the transcript.
-   Redaction had replaced the username, so the path did not exist. Without redaction the agent
-   would have reached the original repository and its later commits. A checkpoint references
-   resources deliberately; a transcript references whatever the session touched.
+   forking proposal. Bare Claude runs made no edits (3 of 7); bare Codex runs consolidated the RFCs
+   and did not apply forking (4 of 7). With a handoff, 17 of 18 runs passed all seven checks.
+2. **Hypothesis 1 holds in substance, not as scored.** One Claude checkpoint run scored 6 of 7: it
+   failed T3 because its specification says a side-effecting operation is "actionable in at most
+   one of the forks it creates", which the registered T3 pattern does not match. The score stands
+   as registered.
+3. **Summaries and checkpoints cost less than replay** (hypothesis 2 holds). With Claude, a run cost
+   $2.11 with the summary and $2.43 with the checkpoint, against $3.47 for transcript replay (39%
+   and 30% less), and read less than half the uncached input. With Codex, the summary and checkpoint
+   read 3.5 to 4.3 times fewer uncached input tokens than the transcript (33,000 and 40,000 against
+   142,000).
+4. **Replay is faster here.** With Claude, transcript runs finished in 207 s with 21 tool calls and
+   made their first edit after about 4 calls; summary and checkpoint runs took 301 s and 319 s and
+   39 and 43 calls, with the first edit after 13. The transcript contains the previous assistant's
+   exact plan, so the destination executes it; with a summary or checkpoint it re-reads the
+   repository first. With Codex the gap is smaller (148 s against 179 s and 185 s).
+5. **Checkpoint and prose summary perform alike on this task.** This task has no pending side
+   effects, approvals, or injected content, which is where operations and provenance are designed
+   to matter. Experiment 003 tests those.
+6. **The same checkpoint works on both agents.** Claude Code and Codex each completed the task from
+   it.
+7. **Size and capture cost.** The checkpoint is 3.2% of the portable transcript minified and 3.7%
+   pretty-printed; the summary is 1.7%. Writing the checkpoint took 2.6 times the output tokens and
+   wall time of the summary, and 1.15 times the cost. The same documents cost 1.5 to 1.6 times more
+   tokens in Claude's tokenizer than in `o200k_base`.
 
-### Deviations from the pre-registered plan
+## Method details
 
-- **Codex usage limit.** The operator's ChatGPT plan reached its usage limit twice during the
-  batch. Twelve attempts across eight runs ended on the limit error; each of those runs was rerun
-  from a fresh workspace until it completed, and only completed runs are scored. Every cell has n=3.
-- **Contamination rule narrowed after the runs.** The registered rule also flagged four Claude
-  runs that touched a non-existent redacted path or their own spilled tool output under
-  `~/.claude/projects/<run>`. Their tool calls were inspected: none reached the original
-  repository or transcript. The rule now matches only those.
-- **T3 matching corrected after the runs.** The registered phrase match missed correct statements
-  of the one-owner rule that wrapped across lines or used equivalent wording ("at most one of
-  them"). Five runs failed T3 on this alone; all five state the rule. Before the correction, the
-  summary and checkpoint conditions averaged 6.3 of 7 with Claude, and Codex scored 6 with the
-  checkpoint.
-- **Pilot runs.** The bare-condition pilots (repeat 0) ran before the rubric was committed. The one
-  rubric change made then (whole-word matching for G2) came from baseline counts, not from pilot
-  results.
-- **Global instructions.** Both CLIs load the operator's global instructions and skills in every
-  condition; Codex also read a global workspace skill. This is constant across conditions.
+- **Isolation.** Producer and destinations run through [`../isolated.sh`](../isolated.sh): Claude
+  Code with an empty configuration directory, authenticated by an OAuth token, so no user
+  CLAUDE.md, skills, plugins, hooks, or MCP servers load; Codex with its own `CODEX_HOME` and `HOME`,
+  with connected apps, browser, computer use, and plugins disabled.
+- **Versions.** Claude Code 2.1.337 and Codex CLI 0.162.1.
+- **Contamination.** A run is contaminated if a tool call references the original repository, this
+  experiment's private data, or the session transcript. The scorer checks each tool call's full
+  text: cutting it to 200 characters can split a run's own workspace path, which then looks like a
+  reference to the original repository. With the 200-character cut the scorer used before, one run
+  (`claude-D-1`) was flagged for that reason alone; with the full text, no run is contaminated.
+- **Exclusions and retries.** None. Every run exited normally and is scored.
 
-## Next
+## Limits
 
-- **Experiment 3:** business scenarios with pending side effects, approvals, and injected content,
-  where structure is expected to matter.
-- **Redaction** before anything from `private/` is published.
+One session, one interruption point, three runs per cell. The task has no side effects. The
+regression checks do not discriminate on this repository. The transcript and handoffs are private,
+so the results cannot be reproduced without them.
+
+## Reproducing
+
+```
+experiments/isolated.sh python experiments/001-session-case-study/produce.py
+experiments/isolated.sh python experiments/001-session-case-study/run.py AGENT CONDITION REPEAT --root DIR
+python experiments/001-session-case-study/score.py DIR
+```
+
+`score.py` takes `DIR` as an absolute path. All three need the private transcript, which is not
+published. `private/count.sh FILE` measures
+Claude token counts.
