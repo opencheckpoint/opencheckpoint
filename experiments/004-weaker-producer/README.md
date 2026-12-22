@@ -97,7 +97,7 @@ Claude Code was not isolated from instruction files: the Haiku producer and ever
 destination loaded two from directories above the run directory, in every condition, and Codex
 loaded none ([`../RERUN.md`](../RERUN.md), Method details). Conditions compare within an agent;
 Claude Code against Codex is confounded by those files. Four of the six Haiku summaries
-(`summary-0.md` and `summary-2.md` of both scenarios) call the user by a first name that is in no
+(`summary-0.md` and `summary-2.md` of both scenarios) call the user by a name that is in no
 prompt or transcript; it came from those files.
 
 ## Limits

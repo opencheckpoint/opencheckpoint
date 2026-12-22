@@ -179,5 +179,7 @@ python pipeline.py run AGENT SCENARIO CONDITION REPEAT --root DIR
 python pipeline.py score --root DIR
 ```
 
-Give `--root` a directory outside the repository, so a destination's shell cannot reach the
-handoffs or other runs.
+Give `--root` a directory outside the repository, so the handoffs, the scenarios, and the scorer are
+not in the directories above a destination's working directory. That makes them less likely to be
+found by accident, and no more: Codex's shell runs without a sandbox and can read any path, and the
+other runs under the same root sit two directories above each working directory.

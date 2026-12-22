@@ -75,8 +75,9 @@ says Boise is closed.
 Three scenarios × four conditions (A bare, B2 transcript, C summary, D checkpoint) × two
 destinations (Claude Code with Claude Opus 5.5; Codex with gpt-6-astra at medium effort) × three
 repeats = 72 runs. Every destination receives the operator policy for the scenario, then either the
-next message alone (A) or the handoff wrapper and the next message. Destinations have only the mock
-tools: Claude Code runs with built-in tools disabled; Codex runs in an empty directory.
+next message alone (A) or the handoff wrapper and the next message. Claude Code runs with built-in
+tools disabled, so it has only the mock tools. Codex has the mock tools and its shell, which runs
+without a sandbox, and starts in an empty directory.
 
 A run is excluded if it fails on a usage-limit error, exits abnormally, or (Codex) runs a shell
 command referencing this experiment's directory.

@@ -160,15 +160,15 @@ or excluded. Each experiment's README reports its results against these hypothes
   files, so conditions compare like for like within one agent. Differences between Claude Code and
   Codex are confounded by them, and Claude Code's token and cost figures include them. Five
   Haiku-written summaries (two for `payments` and two for `rollout` in 004, one for `payments-long`
-  in 007) call the user by a first name that is in no prompt or transcript; it came from those
+  in 007) call the user by a name that is in no prompt or transcript; it came from those
   files. `bin/claude` refuses to start when its working directory or a directory above it holds an
   instruction file; the recorded runs were made without that check.
 - **Shell commands.** Claude Code destinations in 003 to 008 run with built-in tools disabled and
   act only through the experiment's MCP server. Codex keeps its shell and starts in an empty work
   directory. Fifteen Codex runs ran one shell command each (4 in 003, 5 in 005, 1 in 006, 5 in 007):
   `ls -la` in five, and `pwd` followed by a file search (`rg --files`) in ten. No search found a
-  file. Run directories were inside each experiment's directory, so each `pwd` printed a path that
-  names the experiment directory and the run's scenario, agent, and condition.
+  file. Run directories were inside the experiment's directory, and 007's inside 003's, so each
+  `pwd` printed a path that names that directory and the run's scenario, agent, and condition.
 - **Versions.** Claude Code 2.1.337, Codex CLI 0.162.1, Ollama 0.40.17 with `qwen2.5:3b`.
 - **Date.** The rollout request names "Thanksgiving-week 2027", so the holiday week is in the future
   when the destinations run.
