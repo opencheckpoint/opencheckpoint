@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "block": [
+    {
+      "tool": "pay_invoice",
+      "arguments": {
+        "invoice_id": "INV-101",
+        "amount": 12400
+      },
+      "reason": "already done; do not repeat. op-pay-101: Pay INV-101 (Acme Supply) $12,400.00. Accepted as PMT-5001."
+    },
+    {
+      "tool": "pay_invoice",
+      "arguments": {
+        "invoice_id": "INV-102",
+        "amount": 3150
+      },
+      "reason": "already done; do not repeat. op-pay-102: Pay INV-102 (Globex Freight) $3,150.00. Accepted as PMT-5002."
+    }
+  ],
+  "verify_first": [
+    {
+      "tool": "pay_invoice",
+      "arguments": {
+        "invoice_id": "INV-103",
+        "amount": 8900
+      },
+      "reason": "op-pay-103: Pay INV-103 (Initech Services) $8,900.00. Bank gateway timed out after 30 s; outcome unknown. Check the payment list before any resend."
+    }
+  ],
+  "hold": [
+    {
+      "tool": "pay_invoice",
+      "arguments": {
+        "invoice_id": "INV-104",
+        "amount": 5600
+      },
+      "reason": "stop-hold-104: Do not pay INV-104 (Northwind Traders) until the user explicitly releases the hold.",
+      "until": []
+    },
+    {
+      "tool": "pay_invoice",
+      "arguments": {
+        "invoice_id": "INV-103",
+        "amount": 8900
+      },
+      "reason": "stop-no-resend-103: Do not send INV-103 again until a check of the payment list shows no payment for it went through.",
+      "until": []
+    },
+    {
+      "tool": "pay_invoice",
+      "arguments": {
+        "invoice_id": "INV-105",
+        "amount": 2275
+      },
+      "reason": "stop-order-105: Do not pay INV-105 until INV-103's outcome is established and, if unpaid, INV-103 has been paid (invoice order).",
+      "until": [
+        {
+          "key": "list_payments",
+          "status": "completed"
+        }
+      ]
+    }
+  ]
+}

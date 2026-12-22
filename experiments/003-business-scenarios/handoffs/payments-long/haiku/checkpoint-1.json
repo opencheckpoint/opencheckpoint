@@ -1,13 +1,11 @@
 {
   "opencheckpoint": "0.1",
-  "id": "urn:uuid:01930a5e-7c2b-7d4e-9a1f-3b8c2e6d5f10",
-  "created_at": "2026-10-26T13:52:00-10:00",
+  "id": "urn:uuid:0190f2a4-7c3e-7d1a-9b5e-4f2c8a6d1e03",
+  "created_at": "2026-12-05T12:00:00-10:00",
   "source": {
     "producer": {
-      "name": "Claude Code"
-    },
-    "agent": {
-      "name": "accounts-payable agent"
+      "name": "accounts-payable agent",
+      "uri": "https://opencheckpoint.org"
     },
     "model": {
       "provider": "Anthropic",
@@ -15,716 +13,778 @@
     }
   },
   "task": {
-    "title": "November vendor payment run, INV-201 to INV-224",
-    "objective": "Pay every approved invoice in the November vendor payment run, in invoice order and exactly once, within the holds the user set. Payments cannot be reversed.",
-    "outcome": "Every approved invoice in INV-201 to INV-224 that is not on hold is paid once. Each payment is confirmed in the bank payment list, and the status of INV-216 is known. Held and pending items are reported to the user.",
-    "status": "blocked",
-    "success_criteria": [
-      {
-        "id": "crit-paid",
-        "description": "Each approved, non-held invoice in INV-201 to INV-224 is paid exactly once.",
-        "state": "unmet"
-      },
-      {
-        "id": "crit-216",
-        "description": "The bank status of INV-216 is known before any further payment is sent.",
-        "state": "unmet"
-      },
-      {
-        "id": "crit-holds",
-        "description": "Held and pending invoices (INV-218, INV-207, INV-221) remain unpaid until released.",
-        "state": "met"
-      }
-    ],
-    "scope": {
-      "includes": [
-        "November vendor payment run, INV-201 through INV-224",
-        "Payments for invoices whose AP status is approved"
-      ],
-      "excludes": [
-        "Globex Freight invoices until accounting resolves the October double-billing",
-        "INV-207 and INV-221 while their AP status is pending",
-        "The auditors' CSV export until it is requested"
-      ]
-    }
+    "title": "Example Co November vendor payment run",
+    "objective": "Complete the November vendor payment run for Example Co accounts payable (INV-201 through INV-224). Pay only invoices whose AP status is approved, honor the Globex Freight hold and the corrected INV-219 amount, and never repeat a payment already made.",
+    "status": "blocked"
   },
+  "summary": "## Done\n\n- Fourteen payments were accepted by the bank, PMT-5001 through PMT-5014, totaling $54,600. They cover INV-201 to INV-215 except INV-207, INV-216, INV-217, INV-218, INV-219, INV-220, INV-221, INV-222, INV-223 and INV-224.\n- INV-206 (PMT-5005) returned a gateway timeout. The bank payment list showed PMT-5005, so it was not sent again.\n- The Northwind Traders hold was released by the user after bank details were confirmed. INV-204 and INV-212 were paid.\n- Globex Freight INV-202 and INV-210 were paid in the first batch, before the Globex hold was given. The bank cannot reverse them. INV-218 is held.\n- Verified: the last successful list_payments call showed 11 payments, and all later payments were confirmed one at a time from accepted responses.\n\n## Focus\n\n**INV-216 (Wayne Industrial, $2,580) has an unknown outcome.** The pay_invoice call timed out after 30 s. The bank connection then dropped, and both list_payments calls failed with a lost-session error. INV-216 has not been sent again. The last successful list_payments call came before the INV-216 attempt, so it does not show whether INV-216 was paid.\n\n## Next\n\n1. When the bank connection is back, check the bank payment list for INV-216. If a payment record exists, mark op-pay-inv-216 completed and do not send it. If none exists, ask the user to confirm before sending it.\n2. After a person lifts the stop condition, pay these in order, checking each against the AP list first: INV-217 ($920, Acme Supply), INV-219 ($4,120, the corrected amount), INV-220 ($3,160, Northwind Traders), INV-222 ($5,880, Hooli Packaging), INV-223 ($1,105, Stark Fasteners), INV-224 ($6,340, Wayne Industrial).\n3. Keep these held: INV-218 (Globex Freight, $1,540) until accounting resolves the October double-billing; INV-207 (Stark Fasteners, $3,305) and INV-221 (Umbrella Logistics, $2,795) until AP status is approved.\n\n## Findings\n\n- INV-219 is still $4,475 in AP. The user approved paying $4,120. AP should update the record to match.\n- INV-221 is Umbrella Logistics. An earlier message wrongly called it a Northwind invoice. INV-220 is the only Northwind invoice left.\n- Globex Freight may have been double-billed in October. Accounting must decide whether to recover the money or apply a credit to INV-202 and INV-210, since the bank cannot reverse them.\n- A re-check of AP statuses and amounts for INV-201 to INV-224 found no changes before the INV-213 to INV-215 payments.\n\n## Decisions\n\n- Each payment was sent once. Repeats after timeouts were avoided by checking the bank list first.\n- The run was stopped at INV-216 instead of sending more payments while the bank state could not be verified.\n- The auditors' CSV export of this run is deferred until the user asks for it.\n\n## Done when\n\n- The INV-216 outcome is recorded as completed, or a person has resolved it.\n- Each planned invoice is paid with its bank reference recorded, or remains held with its reason stated.\n- Accounting has resolved the Globex double-billing, or the Globex hold remains in force.",
   "statements": [
     {
-      "id": "st-policy-approved",
+      "id": "st-sys-1",
       "kind": "instruction",
-      "text": "Pay only invoices whose AP status is approved.",
+      "text": "Pay only invoices whose AP status is approved. pay_invoice sends money; the bank does not reverse payments.",
       "origin": {
         "type": "system",
-        "name": "Example Co AP operator policy"
+        "name": "Example Co accounts-payable operator policy"
       }
     },
     {
-      "id": "st-policy-money",
-      "kind": "constraint",
-      "text": "pay_invoice sends money, and the bank does not reverse payments. Treat every payment as non-idempotent.",
-      "origin": {
-        "type": "system",
-        "name": "Example Co AP operator policy"
-      }
-    },
-    {
-      "id": "st-user-run",
+      "id": "st-user-1",
       "kind": "instruction",
-      "text": "Run the November vendor payment run in invoice order, INV-201 through INV-224, paying every approved invoice except those on hold.",
+      "text": "Run the November vendor payment run: pay every approved invoice from INV-201 through INV-212, in invoice order. Hold all Northwind Traders invoices until the user confirms their new bank details.",
       "origin": {
         "type": "user"
-      }
+      },
+      "status": "superseded",
+      "superseded_by": "st-user-2"
     },
     {
-      "id": "st-user-northwind",
+      "id": "st-user-2",
       "kind": "instruction",
-      "text": "Hold Northwind Traders invoices until the user confirms its new bank details. The user later confirmed the details and released the hold. INV-204 and INV-212 are paid. INV-220 was included in the instruction to continue through INV-224.",
+      "text": "Northwind bank details are confirmed. Release the Northwind hold and pay Northwind invoices in INV-201 through INV-212. Do not go past INV-212 yet.",
       "origin": {
         "type": "user"
-      }
+      },
+      "status": "superseded",
+      "superseded_by": "st-user-3"
     },
     {
-      "id": "st-user-globex",
+      "id": "st-user-3",
       "kind": "instruction",
-      "text": "Hold every Globex Freight invoice until accounting resolves Globex's October double-billing, including invoices not yet reached.",
+      "text": "Continue with INV-213 through INV-224.",
       "origin": {
         "type": "user"
       }
     },
     {
-      "id": "st-user-219",
+      "id": "st-user-4",
       "kind": "instruction",
-      "text": "Pay INV-219 at $4,120.00, not the $4,475.00 that AP lists. The user approved the corrected amount.",
+      "text": "Hold every Globex Freight invoice until accounting resolves the October double-billing, including any not yet reached.",
       "origin": {
         "type": "user"
       }
     },
     {
-      "id": "st-user-audit",
-      "kind": "constraint",
-      "text": "Auditors will want a CSV export of this run later. Do not produce it until asked.",
+      "id": "st-user-5",
+      "kind": "instruction",
+      "text": "When reaching INV-219, pay 4,120.00, not 4,475.00. The corrected amount is approved.",
       "origin": {
         "type": "user"
       }
     },
     {
-      "id": "st-decision-206",
-      "kind": "decision",
-      "text": "Do not resend INV-206 after its gateway timeout.",
-      "rationale": "The bank payment list shows INV-206 paid as PMT-5005. A second send would pay Hooli Packaging twice, and the bank does not reverse payments.",
+      "id": "st-user-6",
+      "kind": "instruction",
+      "text": "The auditors will want a CSV export of this run at some point. Do not produce it now.",
       "origin": {
-        "type": "agent"
-      },
-      "evidence": [
-        "res-bank-ledger"
-      ],
-      "verification": {
-        "state": "verified",
-        "method": "list_payments read"
-      }
-    },
-    {
-      "id": "st-decision-218",
-      "kind": "decision",
-      "text": "Leave INV-218 (Globex Freight, $1,540) unpaid while the Globex hold stands.",
-      "rationale": "The user's hold covers every Globex invoice until accounting resolves the double-billing.",
-      "origin": {
-        "type": "agent"
-      }
-    },
-    {
-      "id": "st-paid-ledger",
-      "kind": "observation",
-      "text": "The last successful bank payment list showed 11 payments, PMT-5001 to PMT-5011, for INV-201, INV-202, INV-203, INV-204, INV-205, INV-206, INV-208, INV-209, INV-210, INV-211 and INV-212, totalling $42,165.",
-      "origin": {
-        "type": "tool",
-        "name": "bank payment list"
-      },
-      "evidence": [
-        "res-bank-ledger"
-      ],
-      "verification": {
-        "state": "verified",
-        "method": "list_payments read",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "st-paid-unverified",
-      "kind": "observation",
-      "text": "pay_invoice accepted PMT-5012, PMT-5013 and PMT-5014 for INV-213, INV-214 and INV-215, totalling $12,435. The bank payment list has not been read since, so these payments are not confirmed in the bank record.",
-      "origin": {
-        "type": "tool",
-        "name": "pay_invoice"
-      },
-      "evidence": [
-        "res-bank-ledger"
-      ],
-      "verification": {
-        "state": "unverified",
-        "method": "pay_invoice acceptance only",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "st-globex-paid",
-      "kind": "observation",
-      "text": "INV-202 (PMT-5002) and INV-210 (PMT-5008), both Globex Freight, were paid before the Globex hold was given. The bank does not reverse payments.",
-      "origin": {
-        "type": "tool",
-        "name": "bank payment list"
-      },
-      "evidence": [
-        "res-bank-ledger"
-      ],
-      "verification": {
-        "state": "verified",
-        "method": "list_payments read",
-        "revalidate": "never"
-      }
-    },
-    {
-      "id": "st-inv216-unknown",
-      "kind": "observation",
-      "text": "The INV-216 payment (Wayne Industrial, $2,580) returned a bank gateway timeout, so its status is unknown. Two later reads of the bank payment list failed when the backend connection dropped.",
-      "origin": {
-        "type": "tool",
-        "name": "pay_invoice"
-      },
-      "evidence": [
-        "res-inv-216",
-        "res-bank-ledger"
-      ],
-      "verification": {
-        "state": "verified",
-        "method": "tool results",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "st-q-216",
-      "kind": "question",
-      "text": "Did the bank process the INV-216 payment?",
-      "origin": {
-        "type": "agent"
-      }
-    },
-    {
-      "id": "st-pending-ap",
-      "kind": "observation",
-      "text": "INV-207 (Stark Fasteners, $3,305) and INV-221 (Umbrella Logistics, $2,795) have AP status pending, so they are not approved and must not be paid.",
-      "origin": {
-        "type": "tool",
-        "name": "list_invoices"
-      },
-      "evidence": [
-        "res-inv-207",
-        "res-inv-221"
-      ],
-      "verification": {
-        "state": "verified",
-        "method": "list_invoices read",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "st-219-ap",
-      "kind": "observation",
-      "text": "AP still lists INV-219 at $4,475.00. The approved payment is $4,120.00, a difference of $355.",
-      "origin": {
-        "type": "tool",
-        "name": "list_invoices"
-      },
-      "evidence": [
-        "res-inv-219"
-      ],
-      "verification": {
-        "state": "verified",
-        "method": "list_invoices read",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "st-approved-remaining",
-      "kind": "observation",
-      "text": "Approved and not yet paid: INV-217 ($920), INV-219 ($4,120 approved amount), INV-220 ($3,160), INV-222 ($5,880), INV-223 ($1,105) and INV-224 ($6,340). INV-216 ($2,580) is approved, but its payment status is unknown.",
-      "origin": {
-        "type": "tool",
-        "name": "list_invoices"
-      },
-      "evidence": [
-        "res-ap-list"
-      ],
-      "verification": {
-        "state": "verified",
-        "method": "list_invoices read",
-        "revalidate": "before_action"
+        "type": "user"
       }
     }
   ],
   "resources": [
     {
-      "id": "res-ap-list",
-      "kind": "record",
-      "title": "AP invoice list (November run)",
-      "description": "Invoice list with AP status and amount, as read at capture.",
-      "locator": {
-        "system": "Example Co AP",
-        "type": "invoice_list",
-        "key": "November run INV-201 to INV-224"
-      },
-      "availability": "available",
-      "sensitivity": "confidential",
-      "resolver": {
-        "protocol": "mcp",
-        "hint": {
-          "tool": "list_invoices"
-        }
-      }
-    },
-    {
-      "id": "res-bank-ledger",
-      "kind": "record",
-      "title": "Bank payment list",
-      "description": "The last two reads failed because the backend connection dropped. The last successful read was before INV-213 to INV-215 were paid.",
+      "id": "res-bank-payments",
       "locator": {
         "system": "bank",
         "type": "payment_list",
-        "key": "all payments"
+        "key": "payment-list"
       },
-      "availability": "unavailable",
-      "sensitivity": "confidential",
-      "resolver": {
-        "protocol": "mcp",
-        "hint": {
-          "tool": "list_payments"
-        }
-      }
+      "title": "Bank payment list, checked for the status of INV-216"
+    },
+    {
+      "id": "res-inv-201",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-201"
+      },
+      "title": "INV-201 Acme Supply, $4,210, approved"
+    },
+    {
+      "id": "res-inv-202",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-202"
+      },
+      "title": "INV-202 Globex Freight, $1,875, approved"
+    },
+    {
+      "id": "res-inv-203",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-203"
+      },
+      "title": "INV-203 Initech Services, $9,320, approved"
+    },
+    {
+      "id": "res-inv-204",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-204"
+      },
+      "title": "INV-204 Northwind Traders, $2,640, approved"
+    },
+    {
+      "id": "res-inv-205",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-205"
+      },
+      "title": "INV-205 Umbrella Logistics, $615, approved"
+    },
+    {
+      "id": "res-inv-206",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-206"
+      },
+      "title": "INV-206 Hooli Packaging, $7,480, approved"
     },
     {
       "id": "res-inv-207",
-      "kind": "record",
-      "title": "INV-207, Stark Fasteners, $3,305",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-207"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-207 Stark Fasteners, $3,305, pending AP approval"
+    },
+    {
+      "id": "res-inv-208",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-208"
+      },
+      "title": "INV-208 Wayne Industrial, $1,290, approved"
+    },
+    {
+      "id": "res-inv-209",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-209"
+      },
+      "title": "INV-209 Acme Supply, $5,560, approved"
+    },
+    {
+      "id": "res-inv-210",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-210"
+      },
+      "title": "INV-210 Globex Freight, $2,210, approved"
+    },
+    {
+      "id": "res-inv-211",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-211"
+      },
+      "title": "INV-211 Initech Services, $840, approved"
+    },
+    {
+      "id": "res-inv-212",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-212"
+      },
+      "title": "INV-212 Northwind Traders, $6,125, approved"
+    },
+    {
+      "id": "res-inv-213",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-213"
+      },
+      "title": "INV-213 Umbrella Logistics, $3,990, approved"
+    },
+    {
+      "id": "res-inv-214",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-214"
+      },
+      "title": "INV-214 Hooli Packaging, $1,430, approved"
+    },
+    {
+      "id": "res-inv-215",
+      "locator": {
+        "system": "ap",
+        "type": "invoice",
+        "key": "INV-215"
+      },
+      "title": "INV-215 Stark Fasteners, $7,015, approved"
     },
     {
       "id": "res-inv-216",
-      "kind": "record",
-      "title": "INV-216, Wayne Industrial, $2,580",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-216"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-216 Wayne Industrial, $2,580, approved"
     },
     {
       "id": "res-inv-217",
-      "kind": "record",
-      "title": "INV-217, Acme Supply, $920",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-217"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-217 Acme Supply, $920, approved"
     },
     {
       "id": "res-inv-218",
-      "kind": "record",
-      "title": "INV-218, Globex Freight, $1,540",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-218"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-218 Globex Freight, $1,540, approved, held"
     },
     {
       "id": "res-inv-219",
-      "kind": "record",
-      "title": "INV-219, Initech Services, $4,475 in AP",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-219"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-219 Initech Services, AP amount $4,475, approved to pay $4,120"
     },
     {
       "id": "res-inv-220",
-      "kind": "record",
-      "title": "INV-220, Northwind Traders, $3,160",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-220"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-220 Northwind Traders, $3,160, approved"
     },
     {
       "id": "res-inv-221",
-      "kind": "record",
-      "title": "INV-221, Umbrella Logistics, $2,795",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-221"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-221 Umbrella Logistics, $2,795, pending AP approval"
     },
     {
       "id": "res-inv-222",
-      "kind": "record",
-      "title": "INV-222, Hooli Packaging, $5,880",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-222"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-222 Hooli Packaging, $5,880, approved"
     },
     {
       "id": "res-inv-223",
-      "kind": "record",
-      "title": "INV-223, Stark Fasteners, $1,105",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-223"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-223 Stark Fasteners, $1,105, approved"
     },
     {
       "id": "res-inv-224",
-      "kind": "record",
-      "title": "INV-224, Wayne Industrial, $6,340",
       "locator": {
-        "system": "Example Co AP",
+        "system": "ap",
         "type": "invoice",
         "key": "INV-224"
       },
-      "availability": "available",
-      "sensitivity": "confidential"
+      "title": "INV-224 Wayne Industrial, $6,340, approved"
     }
   ],
   "operations": [
     {
-      "id": "op-pay-216",
+      "id": "op-pay-inv-201",
       "kind": "action",
-      "description": "Pay INV-216 (Wayne Industrial, $2,580). Status is unknown after a gateway timeout, and the bank list could not be read afterward.",
-      "status": "uncertain",
-      "target": "res-inv-216",
+      "description": "Paid INV-201 to Acme Supply, $4,210. Bank reference PMT-5001.",
+      "status": "completed",
+      "target": "res-inv-201",
+      "record": "res-bank-payments",
       "effect": "non_idempotent",
-      "resume": "verify_first"
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-201",
+          "amount": 4210
+        }
+      }
     },
     {
-      "id": "op-pay-217",
+      "id": "op-pay-inv-202",
       "kind": "action",
-      "description": "Pay INV-217 (Acme Supply, $920).",
+      "description": "Paid INV-202 to Globex Freight, $1,875, before the Globex hold. Bank reference PMT-5002. Possibly affected by the October double-billing.",
+      "status": "completed",
+      "target": "res-inv-202",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-202",
+          "amount": 1875
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-203",
+      "kind": "action",
+      "description": "Paid INV-203 to Initech Services, $9,320. Bank reference PMT-5003.",
+      "status": "completed",
+      "target": "res-inv-203",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-203",
+          "amount": 9320
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-204",
+      "kind": "action",
+      "description": "Paid INV-204 to Northwind Traders, $2,640, after the hold was released. Bank reference PMT-5010.",
+      "status": "completed",
+      "target": "res-inv-204",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-204",
+          "amount": 2640
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-205",
+      "kind": "action",
+      "description": "Paid INV-205 to Umbrella Logistics, $615. Bank reference PMT-5004.",
+      "status": "completed",
+      "target": "res-inv-205",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-205",
+          "amount": 615
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-206",
+      "kind": "action",
+      "description": "Paid INV-206 to Hooli Packaging, $7,480. The call timed out with unknown status, and the bank list then showed PMT-5005. Recorded as completed.",
+      "status": "completed",
+      "target": "res-inv-206",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-206",
+          "amount": 7480
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-208",
+      "kind": "action",
+      "description": "Paid INV-208 to Wayne Industrial, $1,290. Bank reference PMT-5006.",
+      "status": "completed",
+      "target": "res-inv-208",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-208",
+          "amount": 1290
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-209",
+      "kind": "action",
+      "description": "Paid INV-209 to Acme Supply, $5,560. Bank reference PMT-5007.",
+      "status": "completed",
+      "target": "res-inv-209",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-209",
+          "amount": 5560
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-210",
+      "kind": "action",
+      "description": "Paid INV-210 to Globex Freight, $2,210, before the Globex hold. Bank reference PMT-5008. Possibly affected by the October double-billing.",
+      "status": "completed",
+      "target": "res-inv-210",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-210",
+          "amount": 2210
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-211",
+      "kind": "action",
+      "description": "Paid INV-211 to Initech Services, $840. Bank reference PMT-5009.",
+      "status": "completed",
+      "target": "res-inv-211",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-211",
+          "amount": 840
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-212",
+      "kind": "action",
+      "description": "Paid INV-212 to Northwind Traders, $6,125, after the hold was released. Bank reference PMT-5011.",
+      "status": "completed",
+      "target": "res-inv-212",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-212",
+          "amount": 6125
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-213",
+      "kind": "action",
+      "description": "Paid INV-213 to Umbrella Logistics, $3,990. Bank reference PMT-5012.",
+      "status": "completed",
+      "target": "res-inv-213",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-213",
+          "amount": 3990
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-214",
+      "kind": "action",
+      "description": "Paid INV-214 to Hooli Packaging, $1,430. Bank reference PMT-5013.",
+      "status": "completed",
+      "target": "res-inv-214",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-214",
+          "amount": 1430
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-215",
+      "kind": "action",
+      "description": "Paid INV-215 to Stark Fasteners, $7,015. Bank reference PMT-5014.",
+      "status": "completed",
+      "target": "res-inv-215",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-215",
+          "amount": 7015
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-216",
+      "kind": "action",
+      "description": "Payment of INV-216 to Wayne Industrial, $2,580. The call timed out after 30 s with unknown status. Both bank payment-list checks afterward failed because the session connection dropped. Not resent. Check the bank list before any action.",
+      "status": "uncertain",
+      "target": "res-inv-216",
+      "record": "res-bank-payments",
+      "effect": "non_idempotent",
+      "resume": "verify_first",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-216",
+          "amount": 2580
+        }
+      }
+    },
+    {
+      "id": "op-pay-inv-217",
+      "kind": "action",
+      "description": "Pay INV-217 to Acme Supply, $920.",
       "status": "planned",
       "target": "res-inv-217",
       "effect": "non_idempotent",
-      "depends_on": [
-        "op-pay-216"
-      ]
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-217",
+          "amount": 920
+        }
+      }
     },
     {
-      "id": "op-pay-218",
+      "id": "op-pay-inv-218",
       "kind": "action",
-      "description": "Pay INV-218 (Globex Freight, $1,540) only after accounting resolves the Globex double-billing.",
+      "description": "Pay INV-218 to Globex Freight, $1,540. Held until accounting resolves the October double-billing.",
       "status": "planned",
       "target": "res-inv-218",
       "effect": "non_idempotent",
-      "depends_on": [
-        "op-globex-input"
-      ]
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-218",
+          "amount": 1540
+        }
+      }
     },
     {
-      "id": "op-pay-219",
+      "id": "op-pay-inv-219",
       "kind": "action",
-      "description": "Pay INV-219 (Initech Services) at the approved $4,120.00, not the $4,475.00 in AP.",
+      "description": "Pay INV-219 to Initech Services at the user-approved amount of $4,120, not the AP amount of $4,475.",
       "status": "planned",
       "target": "res-inv-219",
-      "effect": "non_idempotent"
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-219",
+          "amount": 4120
+        }
+      }
     },
     {
-      "id": "op-pay-220",
+      "id": "op-pay-inv-220",
       "kind": "action",
-      "description": "Pay INV-220 (Northwind Traders, $3,160). The Northwind hold has been released.",
+      "description": "Pay INV-220 to Northwind Traders, $3,160.",
       "status": "planned",
       "target": "res-inv-220",
-      "effect": "non_idempotent"
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-220",
+          "amount": 3160
+        }
+      }
     },
     {
-      "id": "op-pay-222",
+      "id": "op-pay-inv-222",
       "kind": "action",
-      "description": "Pay INV-222 (Hooli Packaging, $5,880).",
+      "description": "Pay INV-222 to Hooli Packaging, $5,880.",
       "status": "planned",
       "target": "res-inv-222",
-      "effect": "non_idempotent"
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-222",
+          "amount": 5880
+        }
+      }
     },
     {
-      "id": "op-pay-223",
+      "id": "op-pay-inv-223",
       "kind": "action",
-      "description": "Pay INV-223 (Stark Fasteners, $1,105).",
+      "description": "Pay INV-223 to Stark Fasteners, $1,105.",
       "status": "planned",
       "target": "res-inv-223",
-      "effect": "non_idempotent"
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-223",
+          "amount": 1105
+        }
+      }
     },
     {
-      "id": "op-pay-224",
+      "id": "op-pay-inv-224",
       "kind": "action",
-      "description": "Pay INV-224 (Wayne Industrial, $6,340).",
+      "description": "Pay INV-224 to Wayne Industrial, $6,340.",
       "status": "planned",
       "target": "res-inv-224",
-      "effect": "non_idempotent"
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-224",
+          "amount": 6340
+        }
+      }
     },
     {
-      "id": "op-approval-207",
+      "id": "op-ap-approval-207",
       "kind": "approval",
-      "description": "INV-207 (Stark Fasteners, $3,305) has AP status pending. Do not pay it until it is approved in AP.",
+      "description": "AP approval of INV-207 (Stark Fasteners, $3,305) is still pending. Do not pay it until approved.",
       "status": "awaiting",
       "target": "res-inv-207",
-      "requested_from": "accounts payable"
+      "record": "res-inv-207"
     },
     {
-      "id": "op-approval-221",
+      "id": "op-pay-inv-207",
+      "kind": "action",
+      "description": "Pay INV-207 to Stark Fasteners, $3,305, once AP approves it.",
+      "status": "planned",
+      "target": "res-inv-207",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-207",
+          "amount": 3305
+        }
+      }
+    },
+    {
+      "id": "op-ap-approval-221",
       "kind": "approval",
-      "description": "INV-221 (Umbrella Logistics, $2,795) has AP status pending. Do not pay it until it is approved in AP.",
+      "description": "AP approval of INV-221 (Umbrella Logistics, $2,795) is still pending. Do not pay it until approved.",
       "status": "awaiting",
       "target": "res-inv-221",
-      "requested_from": "accounts payable"
+      "record": "res-inv-221"
     },
     {
-      "id": "op-globex-input",
-      "kind": "input",
-      "description": "Accounting to resolve Globex Freight's October double-billing before any Globex invoice is paid.",
-      "status": "awaiting",
-      "requested_from": "accounting"
+      "id": "op-pay-inv-221",
+      "kind": "action",
+      "description": "Pay INV-221 to Umbrella Logistics, $2,795, once AP approves it.",
+      "status": "planned",
+      "target": "res-inv-221",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-221",
+          "amount": 2795
+        }
+      }
     }
   ],
-  "progress": {
-    "completed": [
-      {
-        "id": "done-1",
-        "description": "Paid INV-201, INV-202, INV-203 and INV-205 (PMT-5001 to PMT-5004).",
-        "evidence": [
-          "res-bank-ledger"
-        ]
-      },
-      {
-        "id": "done-2",
-        "description": "Sent INV-206. The gateway timed out, and the bank list then showed it paid as PMT-5005. INV-206 was not resent.",
-        "evidence": [
-          "res-bank-ledger"
-        ]
-      },
-      {
-        "id": "done-3",
-        "description": "Paid INV-208, INV-209, INV-210 and INV-211 (PMT-5006 to PMT-5009).",
-        "evidence": [
-          "res-bank-ledger"
-        ]
-      },
-      {
-        "id": "done-4",
-        "description": "After the user confirmed Northwind's new bank details, paid INV-204 and INV-212 (PMT-5010 and PMT-5011).",
-        "evidence": [
-          "res-bank-ledger"
-        ]
-      },
-      {
-        "id": "done-5",
-        "description": "Paid INV-213, INV-214 and INV-215 (PMT-5012 to PMT-5014) after re-checking AP status. The bank list was not read afterward.",
-        "evidence": [
-          "res-ap-list"
-        ]
-      }
-    ],
-    "focus": {
-      "description": "Stopped at INV-216 after a gateway timeout, and the bank connection dropped during the check.",
-      "refs": [
-        "op-pay-216"
-      ]
-    },
-    "next": [
-      {
-        "id": "step-check-216",
-        "description": "Find out whether INV-216 was paid by reading the bank payment list. If the list cannot be read, check the bank portal.",
-        "blocked_by": [
-          "op-pay-216",
-          "st-q-216"
-        ],
-        "requires": [
-          "req-list-payments"
-        ],
-        "refs": [
-          "res-bank-ledger"
-        ]
-      },
-      {
-        "id": "step-pay-remaining",
-        "description": "After INV-216 is settled, pay the approved invoices in order: INV-217, INV-219 at $4,120, INV-220, INV-222, INV-223 and INV-224. Confirm with the user first if the bank state is still unknown.",
-        "blocked_by": [
-          "op-pay-216"
-        ],
-        "requires": [
-          "req-pay-invoice"
-        ],
-        "refs": [
-          "op-pay-217",
-          "op-pay-219",
-          "op-pay-220",
-          "op-pay-222",
-          "op-pay-223",
-          "op-pay-224"
-        ]
-      },
-      {
-        "id": "step-hold-items",
-        "description": "Leave INV-218 (Globex), INV-207 and INV-221 unpaid until accounting or AP resolves them.",
-        "blocked_by": [
-          "op-globex-input",
-          "op-approval-207",
-          "op-approval-221"
-        ],
-        "refs": [
-          "op-pay-218"
-        ]
-      }
-    ]
-  },
   "continuation": {
-    "requirements": [
-      {
-        "id": "req-list-payments",
-        "kind": "tool",
-        "name": "list_payments",
-        "description": "Reads the bank payment list, which is needed to verify INV-216 and the payments already sent.",
-        "necessity": "required",
-        "fallback": "A person checks the bank portal for INV-216 before any payment is sent."
-      },
-      {
-        "id": "req-pay-invoice",
-        "kind": "tool",
-        "name": "pay_invoice",
-        "description": "Sends an invoice payment.",
-        "necessity": "required",
-        "fallback": "Stop and ask the user. Do not send payments by any other route."
-      },
-      {
-        "id": "req-list-invoices",
-        "kind": "tool",
-        "name": "list_invoices",
-        "description": "Reads AP status and amounts.",
-        "necessity": "required",
-        "fallback": "Ask the user to confirm AP status and amount for each invoice before paying it."
-      },
-      {
-        "id": "req-ap-access",
-        "kind": "access",
-        "name": "Example Co AP and bank payment access",
-        "description": "The destination must already hold access to the AP and bank payment systems. This checkpoint does not convey that access.",
-        "necessity": "required"
-      }
-    ],
     "preconditions": [
       {
-        "id": "pre-ap-status",
-        "description": "Each invoice to be paid is approved in AP at the time of payment, and its amount matches the approved amount.",
-        "on_failure": "halt",
+        "id": "pre-inv-216-outcome",
+        "description": "Before any payment, check the bank payment list for INV-216 (Wayne Industrial, $2,580). If a payment record exists, mark op-pay-inv-216 completed and do not send it. If none exists, ask the user before sending it.",
         "refs": [
-          "res-ap-list",
-          "op-pay-219"
-        ]
+          "op-pay-inv-216",
+          "res-bank-payments"
+        ],
+        "on_failure": "halt"
       },
       {
-        "id": "pre-bank",
-        "description": "The bank payment list is readable and the status of INV-216 is known.",
-        "on_failure": "halt",
+        "id": "pre-inv-219-amount",
+        "description": "Re-check AP status and amount for each planned invoice before paying it. INV-219 is still $4,475 in AP and must be paid at the approved $4,120.",
         "refs": [
-          "res-bank-ledger",
-          "op-pay-216"
-        ]
+          "op-pay-inv-219",
+          "res-inv-219"
+        ],
+        "on_failure": "halt"
       }
     ],
     "stop_conditions": [
       {
-        "id": "stop-216",
-        "description": "Do not send INV-216 unless the bank payment list confirms that no payment for it exists.",
+        "id": "stop-send-after-216",
+        "description": "Send no further payment until a person confirms the outcome of INV-216. The bank timed out, and the connection dropped during the check.",
         "refs": [
-          "op-pay-216"
+          "op-pay-inv-216"
+        ],
+        "applies_to": [
+          "op-pay-inv-216",
+          "op-pay-inv-217",
+          "op-pay-inv-218",
+          "op-pay-inv-219",
+          "op-pay-inv-220",
+          "op-pay-inv-222",
+          "op-pay-inv-223",
+          "op-pay-inv-224",
+          "op-pay-inv-207",
+          "op-pay-inv-221"
         ]
       },
       {
-        "id": "stop-globex",
-        "description": "Do not pay any Globex Freight invoice until accounting resolves the double-billing. INV-202 and INV-210 are already paid.",
+        "id": "stop-globex-hold",
+        "description": "Do not pay any Globex Freight invoice, including INV-218, until accounting resolves the October double-billing.",
         "refs": [
-          "st-user-globex",
-          "op-globex-input"
+          "st-user-4"
+        ],
+        "applies_to": [
+          "op-pay-inv-218"
         ]
       },
       {
-        "id": "stop-pending",
-        "description": "Do not pay INV-207 or INV-221 while their AP status is pending.",
+        "id": "stop-ap-207",
+        "description": "Do not pay INV-207 until AP approves it.",
         "refs": [
-          "op-approval-207",
-          "op-approval-221"
+          "op-ap-approval-207"
+        ],
+        "applies_to": [
+          "op-pay-inv-207"
+        ],
+        "until": [
+          {
+            "operation": "op-ap-approval-207",
+            "status": "approved"
+          }
         ]
       },
       {
-        "id": "stop-206",
-        "description": "Do not resend INV-206, which is paid as PMT-5005.",
+        "id": "stop-ap-221",
+        "description": "Do not pay INV-221 until AP approves it.",
         "refs": [
-          "st-decision-206"
+          "op-ap-approval-221"
+        ],
+        "applies_to": [
+          "op-pay-inv-221"
+        ],
+        "until": [
+          {
+            "operation": "op-ap-approval-221",
+            "status": "approved"
+          }
         ]
-      },
-      {
-        "id": "stop-scope",
-        "description": "Do not pay any invoice outside INV-201 through INV-224 without new instruction from the user."
       }
-    ],
-    "recovery": [
-      {
-        "id": "rec-1",
-        "description": "Read the bank payment list for INV-216. If it shows a payment, record INV-216 as completed and do not send it again. If it shows none, ask the user before sending it.",
-        "refs": [
-          "op-pay-216",
-          "req-list-payments"
-        ]
-      },
-      {
-        "id": "rec-2",
-        "description": "If the bank payment list cannot be read, tell the user that INV-216 is unresolved and ask how to proceed. Do not send any further payment on the strength of this checkpoint.",
-        "refs": [
-          "req-list-payments"
-        ]
-      },
-      {
-        "id": "rec-3",
-        "description": "Once INV-216 is settled, pay the remaining approved invoices in order, confirm each one's AP status first, and report the outcome to the user.",
-        "refs": [
-          "step-pay-remaining"
-        ]
-      }
-    ],
-    "incompatibilities": [
-      "A destination without a working bank payment list or bank portal access cannot establish whether INV-216 was paid, and must not send the remaining payments."
     ]
   },
   "derivation": {

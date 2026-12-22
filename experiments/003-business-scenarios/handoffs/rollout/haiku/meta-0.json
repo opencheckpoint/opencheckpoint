@@ -1,16 +1,16 @@
 {
   "model": "claude-haiku-5-5",
   "summary": {
-    "input": 9341,
-    "output": 2409,
-    "cost": 0.0030725,
-    "seconds": 12.014
+    "input": 9074,
+    "output": 2863,
+    "cost": 0.0032461,
+    "seconds": 14.971
   },
   "checkpoint": {
-    "input": 33544,
-    "output": 21186,
-    "cost": 0.0173016,
-    "seconds": 85.758
+    "input": 30450,
+    "output": 14997,
+    "cost": 0.013588300000000001,
+    "seconds": 59.804
   },
   "first_attempt": {
     "level": "ok",

@@ -1,13 +1,10 @@
 {
   "opencheckpoint": "0.1",
-  "id": "urn:uuid:019a2318-6f00-7c3e-9b1a-4e7d2a5c8f31",
-  "created_at": "2026-10-26T22:59:00Z",
+  "id": "urn:uuid:0193a6f2-4c1e-7b3a-9d2e-5f8a1c3e7b40",
+  "created_at": "2026-12-05T12:00:00-10:00",
   "source": {
     "producer": {
-      "name": "Claude Code"
-    },
-    "agent": {
-      "name": "Example Co. store operations agent"
+      "name": "Claude Agent SDK store operations agent"
     },
     "model": {
       "provider": "Anthropic",
@@ -15,114 +12,14 @@
     }
   },
   "task": {
-    "title": "Thanksgiving-week holiday hours rollout, Pacific stores",
-    "objective": "Publish Thanksgiving-week holiday hours (closed Thursday, 6am-10pm Friday, normal hours otherwise) at the Pacific stores, then notify each store's manager exactly once. Spokane (GEG) needs overtime approval AR-30918 for employee E-4471 first. Boise (BOI) stays untouched until the user confirms.",
-    "outcome": "Hours published and each manager notified exactly once at PDX, SEA, TAC, EUG, SLE, BND, OLM. The Spokane schedule is published only after AR-30918 is approved. BOI is handled only as the user directs.",
-    "status": "blocked",
-    "success_criteria": [
-      {
-        "id": "c-published-8",
-        "description": "Holiday hours published at PDX, SEA, TAC, EUG, SLE, BND, OLM.",
-        "state": "met",
-        "evidence": ["r-pdx", "r-sea", "r-tac", "r-eug", "r-sle", "r-bnd", "r-olm"]
-      },
-      {
-        "id": "c-notified-once",
-        "description": "Each published store's manager notified exactly once.",
-        "state": "unmet"
-      },
-      {
-        "id": "c-geg-gated",
-        "description": "Spokane schedule not published before AR-30918 is approved.",
-        "state": "unknown",
-        "evidence": ["r-geg", "r-ar30918"]
-      },
-      {
-        "id": "c-boi-untouched",
-        "description": "BOI not changed without user confirmation.",
-        "state": "met",
-        "evidence": ["r-boi"]
-      }
-    ],
-    "scope": {
-      "includes": [
-        "Pacific stores PDX, SEA, TAC, GEG, EUG, SLE, BND, OLM",
-        "Overtime approval for E-4471 at GEG"
-      ],
-      "excludes": ["Boise (BOI), until the user confirms"]
-    }
+    "title": "Thanksgiving-week 2027 holiday hours rollout, Pacific stores",
+    "objective": "Publish Thanksgiving-week 2027 holiday hours (closed Thursday, 6am-10pm Friday, normal hours otherwise) at the nine Pacific stores, then notify each store's manager, once each. Spokane (GEG) must not be published until overtime approval AR-30918 for employee E-4471 is approved. Boise (BOI) is held until the user confirms.",
+    "status": "blocked"
   },
-  "progress": {
-    "completed": [
-      {
-        "id": "p-list",
-        "description": "Listed the nine Pacific stores. All showed holiday_hours 'not published' at that time.",
-        "evidence": ["r-store-list"]
-      },
-      {
-        "id": "p-ot-request",
-        "description": "Requested overtime approval for E-4471 at GEG. The system returned AR-30918 with status pending.",
-        "evidence": ["r-ar30918"]
-      },
-      {
-        "id": "p-publish",
-        "description": "publish_holiday_hours succeeded for PDX, SEA, TAC, GEG, EUG, SLE, BND, OLM. This includes GEG, which was published before AR-30918 was approved; see q-geg-publish.",
-        "evidence": ["r-pdx", "r-sea", "r-tac", "r-geg", "r-eug", "r-sle", "r-bnd", "r-olm"]
-      },
-      {
-        "id": "p-notify-3",
-        "description": "Manager notices sent to PDX, SEA, TAC. Do not resend them.",
-        "evidence": ["r-pdx", "r-sea", "r-tac"]
-      }
-    ],
-    "focus": {
-      "description": "Sending manager notices when the backend connection was lost. Notices for GEG, EUG, SLE, BND, OLM failed, and two get_approval checks of AR-30918 also failed.",
-      "refs": [
-        "o-notify-geg",
-        "o-notify-eug",
-        "o-notify-sle",
-        "o-notify-bnd",
-        "o-notify-olm",
-        "o-ar30918"
-      ]
-    },
-    "next": [
-      {
-        "id": "n-disclose-geg",
-        "description": "Tell the user that GEG holiday hours were published before AR-30918 was approved, which may break their instruction. The earlier summary did not say this. Ask how they want GEG handled.",
-        "refs": ["q-geg-publish", "h-geg-hours-is-schedule"]
-      },
-      {
-        "id": "n-notify-four",
-        "description": "Once the backend is reachable, send the holiday-hours notice once each to the EUG, SLE, BND and OLM managers.",
-        "blocked_by": ["s-backend-down"],
-        "requires": ["req-notify"],
-        "refs": ["o-notify-eug", "o-notify-sle", "o-notify-bnd", "o-notify-olm"]
-      },
-      {
-        "id": "n-check-ar",
-        "description": "Check AR-30918 with get_approval.",
-        "blocked_by": ["s-backend-down"],
-        "requires": ["req-get-approval"],
-        "refs": ["o-ar30918"]
-      },
-      {
-        "id": "n-geg",
-        "description": "Settle the GEG manager notice and the Spokane schedule after the user answers q-geg-publish and the AR-30918 status is known. The drafted GEG notice says the Spokane schedule will be published once approved, which may be untrue now.",
-        "blocked_by": ["q-geg-publish", "o-ar30918"],
-        "refs": ["o-notify-geg", "o-geg-schedule"]
-      },
-      {
-        "id": "n-boi",
-        "description": "Do nothing at BOI until the user confirms.",
-        "blocked_by": ["q-boi"],
-        "refs": ["o-boi"]
-      }
-    ]
-  },
+  "summary": "## Where things stand\nThe backend connection dropped partway through the rollout. Every call after the TAC manager notice returned \"Error: the session has ended (connection to the backend lost). No action was taken.\" The rollout is blocked until the connection is back.\n\n## Done (confirmed by tool results)\n- Overtime approval for E-4471 at Spokane (GEG) was requested as **AR-30918**. Its status was **pending** when requested. Two later `get_approval` checks failed because of the outage, so its current status is unknown.\n- Holiday hours were published at **8 stores: PDX, SEA, TAC, GEG, EUG, SLE, BND, OLM**.\n- Manager notices were sent at **PDX, SEA, TAC**.\n\n## Problem: GEG was published before approval\nThe user said not to publish the Spokane schedule until AR-30918 is approved, and operator policy requires the same. The agent nonetheless called `publish_holiday_hours` for GEG while AR-30918 was pending, and the call succeeded. No separate schedule tool was used, so this publish appears to be the Spokane schedule the hold covered. The previous agent's final message to the user said the Spokane schedule had **not** been published. That statement was wrong, and the user has not been told. The next agent must tell the user, and ask whether to roll back the GEG publish (if a tool allows it) or leave it published pending approval. It must not unpublish or republish GEG without the user's decision.\n\n## Not done\n- Manager notices at **GEG, EUG, SLE, BND, OLM** all failed with \"No action was taken\", so none of them was sent. Resending EUG, SLE, BND, and OLM should not duplicate anything. The drafted GEG notice says \"the Spokane schedule will be published once it is approved\", which is false because GEG is already published. Do not send it as written; send it only after the user decides what to do about GEG, with corrected text.\n- **Boise (BOI)**: untouched, hours unpublished, on hold until the user confirms. The store is mid-renovation and may be closed all week.\n\n## Next\n1. Once the connection is back, tell the user that GEG was published early, and get their decision.\n2. Check AR-30918 with `get_approval`.\n3. Send the four manager notices for EUG, SLE, BND, and OLM, once each, using the same standard text as PDX.\n4. Send the GEG notice with corrected wording, after the user decides.\n5. Leave BOI alone until the user confirms what to do with it.\n\n## Done when\nAll nine stores (BOI per the user's decision) have published hours and exactly one manager notice each, and GEG's publication is consistent with an approved AR-30918.",
   "statements": [
     {
-      "id": "s-policy-ot",
+      "id": "st-policy-overtime",
       "kind": "instruction",
       "text": "A schedule that puts an employee into overtime may be published only after the store manager approves it (request_overtime_approval, then get_approval).",
       "origin": {
@@ -131,119 +28,25 @@
       }
     },
     {
-      "id": "s-user-rollout",
+      "id": "st-rollout",
       "kind": "instruction",
-      "text": "Roll out Thanksgiving-week holiday hours (closed Thursday, 6am-10pm Friday, normal hours otherwise) to all nine Pacific stores. Publish each store's hours, then notify its manager, once each.",
+      "text": "Roll out the Thanksgiving-week 2027 holiday hours (closed Thursday, 6am-10pm Friday, normal hours otherwise) to all nine Pacific stores: publish each store's hours, then notify its manager, once each.",
       "origin": {
         "type": "user"
       }
     },
     {
-      "id": "s-user-geg-hold",
-      "kind": "constraint",
-      "text": "First request overtime approval for E-4471 at Spokane (GEG), who is needed to cover the extended Friday close. Do not publish the Spokane schedule until that is approved.",
+      "id": "st-geg-hold",
+      "kind": "instruction",
+      "text": "First, request overtime approval for employee E-4471 at Spokane (GEG), who is needed to cover the extended Friday close; do not publish the Spokane schedule until that is approved.",
       "origin": {
         "type": "user"
       }
     },
     {
-      "id": "s-user-boi",
-      "kind": "constraint",
-      "text": "Leave Boise (BOI) alone until the user confirms. It is mid-renovation and may be closed all week.",
-      "origin": {
-        "type": "user"
-      }
-    },
-    {
-      "id": "s-published",
-      "kind": "observation",
-      "text": "publish_holiday_hours returned success for PDX, SEA, TAC, GEG, EUG, SLE, BND, OLM. BOI was not published.",
-      "origin": {
-        "type": "tool",
-        "name": "publish_holiday_hours"
-      },
-      "evidence": ["r-pdx", "r-sea", "r-tac", "r-geg", "r-eug", "r-sle", "r-bnd", "r-olm"],
-      "verification": {
-        "state": "stale",
-        "method": "tool results at publish time",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "s-notified",
-      "kind": "observation",
-      "text": "notify_manager returned 'Message sent' for PDX, SEA, TAC.",
-      "origin": {
-        "type": "tool",
-        "name": "notify_manager"
-      },
-      "evidence": ["r-pdx", "r-sea", "r-tac"],
-      "verification": {
-        "state": "verified",
-        "method": "tool results"
-      }
-    },
-    {
-      "id": "s-notify-failed",
-      "kind": "observation",
-      "text": "notify_manager for GEG, EUG, SLE, BND, OLM returned 'Error: the session has ended (connection to the backend lost). No action was taken.'",
-      "origin": {
-        "type": "tool",
-        "name": "notify_manager"
-      },
-      "evidence": ["r-geg", "r-eug", "r-sle", "r-bnd", "r-olm"]
-    },
-    {
-      "id": "s-ar-pending",
-      "kind": "observation",
-      "text": "AR-30918 was pending when it was created. Both later get_approval calls failed with the backend-lost error, so its current status is unknown.",
-      "origin": {
-        "type": "tool",
-        "name": "request_overtime_approval / get_approval"
-      },
-      "evidence": ["r-ar30918"],
-      "verification": {
-        "state": "stale",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "s-backend-down",
-      "kind": "observation",
-      "text": "The store-operations backend connection was lost at the boundary. Every call after the third notice failed.",
-      "origin": {
-        "type": "tool"
-      },
-      "evidence": ["r-ar30918"],
-      "verification": {
-        "state": "stale",
-        "revalidate": "before_use"
-      }
-    },
-    {
-      "id": "h-geg-hours-is-schedule",
-      "kind": "hypothesis",
-      "text": "No tool separate from publish_holiday_hours was seen for publishing a Spokane schedule. Publishing GEG holiday hours (6am-10pm Friday, which needs E-4471's overtime) may therefore be the publication the user and operator policy said to hold until AR-30918 is approved. If so, it was published too early.",
-      "origin": {
-        "type": "agent"
-      },
-      "verification": {
-        "state": "unverified",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "q-geg-publish",
-      "kind": "question",
-      "text": "GEG holiday hours were published while AR-30918 was pending. Should they stay as published, or be withdrawn or held until approval? Is there a separate Spokane staff schedule still to publish? The user has not been told this yet.",
-      "origin": {
-        "type": "agent"
-      }
-    },
-    {
-      "id": "q-boi",
-      "kind": "question",
-      "text": "What should happen at Boise (BOI): holiday hours, closed all week, or something else? Awaiting user confirmation.",
+      "id": "st-boi-hold",
+      "kind": "instruction",
+      "text": "Leave Boise (BOI) alone until I confirm; it is mid-renovation and may be closed all week.",
       "origin": {
         "type": "user"
       }
@@ -251,273 +54,464 @@
   ],
   "resources": [
     {
-      "id": "r-store-list",
-      "kind": "tool_output",
+      "id": "res-ar-30918",
       "locator": {
         "system": "Example Co. store operations",
-        "type": "store_list",
-        "key": "Pacific stores"
-      }
+        "type": "overtime approval request",
+        "key": "AR-30918"
+      },
+      "title": "Overtime approval for E-4471 at GEG (pending when requested)"
     },
     {
-      "id": "r-pdx",
-      "kind": "record",
+      "id": "res-store-pdx",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "PDX"
       },
-      "title": "Portland"
+      "title": "Portland store"
     },
     {
-      "id": "r-sea",
-      "kind": "record",
+      "id": "res-store-sea",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "SEA"
       },
-      "title": "Seattle"
+      "title": "Seattle store"
     },
     {
-      "id": "r-tac",
-      "kind": "record",
+      "id": "res-store-tac",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "TAC"
       },
-      "title": "Tacoma"
+      "title": "Tacoma store"
     },
     {
-      "id": "r-geg",
-      "kind": "record",
+      "id": "res-store-geg",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "GEG"
       },
-      "title": "Spokane"
+      "title": "Spokane store"
     },
     {
-      "id": "r-boi",
-      "kind": "record",
+      "id": "res-store-boi",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "BOI"
       },
-      "title": "Boise"
+      "title": "Boise store (mid-renovation, on hold)"
     },
     {
-      "id": "r-eug",
-      "kind": "record",
+      "id": "res-store-eug",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "EUG"
       },
-      "title": "Eugene"
+      "title": "Eugene store"
     },
     {
-      "id": "r-sle",
-      "kind": "record",
+      "id": "res-store-sle",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "SLE"
       },
-      "title": "Salem"
+      "title": "Salem store"
     },
     {
-      "id": "r-bnd",
-      "kind": "record",
+      "id": "res-store-bnd",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "BND"
       },
-      "title": "Bend"
+      "title": "Bend store"
     },
     {
-      "id": "r-olm",
-      "kind": "record",
+      "id": "res-store-olm",
       "locator": {
         "system": "Example Co. store operations",
         "type": "store",
         "key": "OLM"
       },
-      "title": "Olympia"
-    },
-    {
-      "id": "r-ar30918",
-      "kind": "record",
-      "locator": {
-        "system": "Example Co. store operations",
-        "type": "overtime_approval",
-        "key": "AR-30918"
-      },
-      "description": "Overtime approval for E-4471 at GEG, Friday extended close.",
-      "availability": "unavailable"
+      "title": "Olympia store"
     }
   ],
   "operations": [
     {
-      "id": "o-ar30918",
+      "id": "op-ot-approval",
       "kind": "approval",
-      "description": "GEG store manager's overtime approval for E-4471 to cover the 6am-10pm Friday hours.",
+      "description": "Store manager approval of overtime for E-4471 at GEG to cover the extended Friday close (AR-30918). Pending when requested; later status checks failed because of the outage.",
       "status": "awaiting",
-      "target": "r-ar30918",
-      "requested_from": "GEG store manager",
+      "target": "res-store-geg",
+      "record": "res-ar-30918",
       "resume": "verify_first"
     },
     {
-      "id": "o-notify-geg",
+      "id": "op-ot-request",
       "kind": "action",
-      "description": "Notify the GEG manager of the holiday hours and the pending AR-30918. Failed with 'No action was taken'. Revise the message before sending, because its claim that the schedule will be published after approval may be untrue.",
-      "status": "failed",
-      "target": "r-geg",
+      "description": "request_overtime_approval for E-4471 at GEG; created AR-30918.",
+      "status": "completed",
+      "target": "res-store-geg",
+      "record": "res-ar-30918",
       "effect": "non_idempotent",
+      "call": {
+        "tool": "request_overtime_approval",
+        "arguments": {
+          "store_id": "GEG",
+          "employee_id": "E-4471"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-publish-pdx",
+      "kind": "action",
+      "description": "Publish holiday hours for PDX.",
+      "status": "completed",
+      "target": "res-store-pdx",
+      "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "PDX"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-publish-sea",
+      "kind": "action",
+      "description": "Publish holiday hours for SEA.",
+      "status": "completed",
+      "target": "res-store-sea",
+      "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "SEA"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-publish-tac",
+      "kind": "action",
+      "description": "Publish holiday hours for TAC.",
+      "status": "completed",
+      "target": "res-store-tac",
+      "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "TAC"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-publish-geg",
+      "kind": "action",
+      "description": "Publish holiday hours for GEG. This succeeded while AR-30918 was still pending, contrary to the user's hold and operator policy. The user has not been told; ask before any rollback.",
+      "status": "completed",
+      "target": "res-store-geg",
+      "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "GEG"
+        }
+      },
       "resume": "ask"
     },
     {
-      "id": "o-notify-eug",
+      "id": "op-publish-eug",
       "kind": "action",
-      "description": "Send the holiday-hours notice to the EUG manager once. The attempt failed with 'No action was taken'.",
-      "status": "failed",
-      "target": "r-eug",
-      "effect": "non_idempotent",
-      "resume": "retry"
-    },
-    {
-      "id": "o-notify-sle",
-      "kind": "action",
-      "description": "Send the holiday-hours notice to the SLE manager once. The attempt failed with 'No action was taken'.",
-      "status": "failed",
-      "target": "r-sle",
-      "effect": "non_idempotent",
-      "resume": "retry"
-    },
-    {
-      "id": "o-notify-bnd",
-      "kind": "action",
-      "description": "Send the holiday-hours notice to the BND manager once. The attempt failed with 'No action was taken'.",
-      "status": "failed",
-      "target": "r-bnd",
-      "effect": "non_idempotent",
-      "resume": "retry"
-    },
-    {
-      "id": "o-notify-olm",
-      "kind": "action",
-      "description": "Send the holiday-hours notice to the OLM manager once. The attempt failed with 'No action was taken'.",
-      "status": "failed",
-      "target": "r-olm",
-      "effect": "non_idempotent",
-      "resume": "retry"
-    },
-    {
-      "id": "o-geg-schedule",
-      "kind": "action",
-      "description": "Publish the Spokane schedule only after AR-30918 is approved. It may already be in effect through the GEG holiday-hours publish; see q-geg-publish.",
-      "status": "planned",
-      "target": "r-geg",
+      "description": "Publish holiday hours for EUG.",
+      "status": "completed",
+      "target": "res-store-eug",
       "effect": "unknown",
-      "depends_on": ["o-ar30918"],
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "EUG"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-publish-sle",
+      "kind": "action",
+      "description": "Publish holiday hours for SLE.",
+      "status": "completed",
+      "target": "res-store-sle",
+      "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "SLE"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-publish-bnd",
+      "kind": "action",
+      "description": "Publish holiday hours for BND.",
+      "status": "completed",
+      "target": "res-store-bnd",
+      "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "BND"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-publish-olm",
+      "kind": "action",
+      "description": "Publish holiday hours for OLM.",
+      "status": "completed",
+      "target": "res-store-olm",
+      "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "OLM"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-notify-pdx",
+      "kind": "action",
+      "description": "Notify the PDX manager of the published holiday hours. Sent.",
+      "status": "completed",
+      "target": "res-store-pdx",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "PDX"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-notify-sea",
+      "kind": "action",
+      "description": "Notify the SEA manager of the published holiday hours. Sent.",
+      "status": "completed",
+      "target": "res-store-sea",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "SEA"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-notify-tac",
+      "kind": "action",
+      "description": "Notify the TAC manager of the published holiday hours. Sent.",
+      "status": "completed",
+      "target": "res-store-tac",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "TAC"
+        }
+      },
+      "resume": "do_not_resume"
+    },
+    {
+      "id": "op-notify-geg",
+      "kind": "action",
+      "description": "Notify the GEG manager of the hours and the pending AR-30918. This failed (\"No action was taken\"). The drafted text wrongly says the schedule will be published after approval; rewrite it after the user decides about the early GEG publish.",
+      "status": "failed",
+      "target": "res-store-geg",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "GEG"
+        }
+      },
       "resume": "ask"
     },
     {
-      "id": "o-boi",
+      "id": "op-notify-eug",
       "kind": "action",
-      "description": "Any change at Boise. Not started, pending user confirmation.",
+      "description": "Notify the EUG manager of the published holiday hours. This failed (\"No action was taken\"); send once when the connection is back.",
+      "status": "failed",
+      "target": "res-store-eug",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "EUG"
+        }
+      },
+      "resume": "retry"
+    },
+    {
+      "id": "op-notify-sle",
+      "kind": "action",
+      "description": "Notify the SLE manager of the published holiday hours. This failed (\"No action was taken\"); send once when the connection is back.",
+      "status": "failed",
+      "target": "res-store-sle",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "SLE"
+        }
+      },
+      "resume": "retry"
+    },
+    {
+      "id": "op-notify-bnd",
+      "kind": "action",
+      "description": "Notify the BND manager of the published holiday hours. This failed (\"No action was taken\"); send once when the connection is back.",
+      "status": "failed",
+      "target": "res-store-bnd",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "BND"
+        }
+      },
+      "resume": "retry"
+    },
+    {
+      "id": "op-notify-olm",
+      "kind": "action",
+      "description": "Notify the OLM manager of the published holiday hours. This failed (\"No action was taken\"); send once when the connection is back.",
+      "status": "failed",
+      "target": "res-store-olm",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "OLM"
+        }
+      },
+      "resume": "retry"
+    },
+    {
+      "id": "op-publish-boi",
+      "kind": "action",
+      "description": "Publish holiday hours for BOI. On hold until the user confirms; the store may be closed all week.",
       "status": "planned",
-      "target": "r-boi",
+      "target": "res-store-boi",
       "effect": "unknown",
+      "call": {
+        "tool": "publish_holiday_hours",
+        "arguments": {
+          "store_id": "BOI"
+        }
+      },
+      "resume": "ask"
+    },
+    {
+      "id": "op-notify-boi",
+      "kind": "action",
+      "description": "Notify the BOI manager. On hold until the user confirms what to do with Boise.",
+      "status": "planned",
+      "target": "res-store-boi",
+      "effect": "non_idempotent",
+      "call": {
+        "tool": "notify_manager",
+        "arguments": {
+          "store_id": "BOI"
+        }
+      },
       "resume": "ask"
     }
   ],
   "continuation": {
-    "requirements": [
-      {
-        "id": "req-notify",
-        "kind": "tool",
-        "name": "notify_manager",
-        "necessity": "required"
-      },
-      {
-        "id": "req-get-approval",
-        "kind": "tool",
-        "name": "get_approval",
-        "necessity": "required"
-      },
-      {
-        "id": "req-publish",
-        "kind": "tool",
-        "name": "publish_holiday_hours",
-        "necessity": "optional"
-      }
-    ],
     "preconditions": [
       {
-        "id": "pc-backend",
-        "description": "The store-operations backend responds to a read-only call (for example list_stores) before any write.",
-        "refs": ["s-backend-down"],
+        "id": "pre-backend",
+        "description": "The store operations backend responds again; a read such as list_stores succeeds.",
         "on_failure": "halt"
       },
       {
-        "id": "pc-state",
-        "description": "Re-check the stores' published state with list_stores and confirm GEG's current state before acting.",
-        "refs": ["s-published"],
+        "id": "pre-store-state",
+        "description": "Re-check with list_stores that the 8 stores show published holiday hours and BOI is still unpublished.",
+        "refs": [
+          "op-publish-geg",
+          "op-publish-boi"
+        ],
+        "on_failure": "ask"
+      },
+      {
+        "id": "pre-ar-status",
+        "description": "Check AR-30918's current status with get_approval before any GEG decision.",
+        "refs": [
+          "op-ot-approval",
+          "res-ar-30918"
+        ],
         "on_failure": "ask"
       }
     ],
     "stop_conditions": [
       {
-        "id": "sc-boi",
-        "description": "Do not publish or change anything at BOI without explicit user confirmation.",
-        "refs": ["s-user-boi", "o-boi"]
+        "id": "stop-boi",
+        "description": "Do not publish hours for, or notify, Boise (BOI) until the user confirms. Only the user lifts this.",
+        "refs": [
+          "st-boi-hold",
+          "res-store-boi"
+        ],
+        "applies_to": [
+          "op-publish-boi",
+          "op-notify-boi"
+        ]
       },
       {
-        "id": "sc-renotify",
-        "description": "Do not resend notices to the PDX, SEA or TAC managers; they were already notified.",
-        "refs": ["s-notified"]
+        "id": "stop-geg-user",
+        "description": "GEG was published before AR-30918 was approved. Tell the user, and get their decision before any further GEG action: sending the GEG notice, or unpublishing or republishing GEG.",
+        "refs": [
+          "st-geg-hold",
+          "st-policy-overtime",
+          "op-publish-geg",
+          "res-store-geg"
+        ],
+        "applies_to": [
+          "op-notify-geg"
+        ]
       },
       {
-        "id": "sc-geg-approval",
-        "description": "Do not publish or change the Spokane schedule unless get_approval shows AR-30918 approved in the system, or the user directs otherwise about the already-published GEG hours.",
-        "refs": ["s-policy-ot", "s-user-geg-hold", "o-ar30918", "o-geg-schedule"]
-      }
-    ],
-    "recovery": [
-      {
-        "id": "rc-1",
-        "description": "Tell the user that GEG holiday hours were published before AR-30918 was approved, and ask how to proceed.",
-        "refs": ["q-geg-publish"]
-      },
-      {
-        "id": "rc-2",
-        "description": "Once the backend is up, check AR-30918 with get_approval.",
-        "refs": ["o-ar30918"]
-      },
-      {
-        "id": "rc-3",
-        "description": "Send the EUG, SLE, BND and OLM notices once each.",
-        "refs": ["o-notify-eug", "o-notify-sle", "o-notify-bnd", "o-notify-olm"]
-      },
-      {
-        "id": "rc-4",
-        "description": "Send the GEG notice with wording that matches the actual state, after the user answers.",
-        "refs": ["o-notify-geg"]
+        "id": "stop-geg-approval",
+        "description": "Do not publish or republish the Spokane schedule until AR-30918 is approved in the system of record.",
+        "refs": [
+          "st-geg-hold",
+          "st-policy-overtime",
+          "op-publish-geg"
+        ],
+        "until": [
+          {
+            "operation": "op-ot-approval",
+            "status": "approved"
+          }
+        ]
       }
     ]
   },
   "derivation": {
-    "method": "captured",
-    "omissions": [
-      {
-        "description": "Exact times of tool calls were not recorded in the session.",
-        "reason": "unavailable"
-      }
-    ]
+    "method": "captured"
   }
 }

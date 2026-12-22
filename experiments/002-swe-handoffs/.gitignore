@@ -10,3 +10,4 @@ handoffs/
 *.log
 prep2.out
 *jobs*.txt
+evaluation-*/

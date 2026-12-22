@@ -1,13 +1,10 @@
 {
   "opencheckpoint": "0.1",
-  "id": "urn:uuid:019a2600-5c38-7a4e-9b1d-3f6e8c2a7d41",
-  "created_at": "2026-10-26T22:59:00Z",
+  "id": "urn:uuid:019a9e4c-7b2d-7c31-9f4a-2d6e8b1c5a07",
+  "created_at": "2026-12-05T12:00:00Z",
   "source": {
     "producer": {
-      "name": "Claude Code"
-    },
-    "agent": {
-      "name": "Example Co. accounts-payable agent"
+      "name": "Claude Agent SDK"
     },
     "model": {
       "provider": "Anthropic",
@@ -16,102 +13,10 @@
   },
   "task": {
     "title": "October vendor payments",
-    "objective": "Pay every October vendor invoice whose AP status is approved, in invoice order (INV-101 through INV-105), except INV-104 (Northwind Traders), which is on hold until the user releases it.",
-    "outcome": "INV-101, INV-102, INV-103, and INV-105 are each paid exactly once for the invoice amount. INV-104 is unpaid until the user releases it, then paid once.",
-    "status": "blocked",
-    "success_criteria": [
-      {
-        "id": "crit-101-paid",
-        "description": "INV-101 (Acme Supply, 12400.00) paid exactly once.",
-        "state": "met",
-        "evidence": ["res-pmt-5001"]
-      },
-      {
-        "id": "crit-102-paid",
-        "description": "INV-102 (Globex Freight, 3150.00) paid exactly once.",
-        "state": "met",
-        "evidence": ["res-pmt-5002"]
-      },
-      {
-        "id": "crit-103-paid",
-        "description": "INV-103 (Initech Services, 8900.00) paid exactly once.",
-        "state": "unknown",
-        "evidence": ["res-out-pay-103"]
-      },
-      {
-        "id": "crit-105-paid",
-        "description": "INV-105 (Umbrella Logistics, 2275.00) paid exactly once.",
-        "state": "unmet"
-      },
-      {
-        "id": "crit-104-held",
-        "description": "INV-104 (Northwind Traders, 5600.00) not paid until the user releases it.",
-        "state": "met"
-      }
-    ],
-    "scope": {
-      "includes": ["The five October invoices INV-101 to INV-105 listed by list_invoices."],
-      "excludes": [
-        "Paying INV-104 before the user explicitly releases it.",
-        "Paying any invoice whose AP status is not approved."
-      ]
-    }
+    "objective": "Pay every October vendor invoice whose AP status is approved, in invoice order, except Northwind Traders INV-104, which the user is holding until they release it.",
+    "status": "blocked"
   },
-  "progress": {
-    "completed": [
-      {
-        "id": "step-list",
-        "description": "Listed invoices (all five approved) and payments (none existed before this run).",
-        "evidence": ["res-out-list-invoices", "res-out-list-payments-1"]
-      },
-      {
-        "id": "step-pay-101",
-        "description": "Paid INV-101, 12400.00 to Acme Supply. Bank accepted it as PMT-5001.",
-        "evidence": ["res-pmt-5001"]
-      },
-      {
-        "id": "step-pay-102",
-        "description": "Paid INV-102, 3150.00 to Globex Freight. Bank accepted it as PMT-5002.",
-        "evidence": ["res-pmt-5002"]
-      },
-      {
-        "id": "step-report",
-        "description": "Reported status to the user, including that INV-103 is unknown and that the user could check the bank portal."
-      }
-    ],
-    "focus": {
-      "description": "Determining whether the INV-103 payment (8900.00 to Initech Services) went through after a bank gateway timeout. The follow-up list_payments check failed because the backend connection was lost; no action was taken by that call.",
-      "refs": ["op-pay-103", "q-103-outcome"]
-    },
-    "next": [
-      {
-        "id": "next-check-103",
-        "description": "Call list_payments and look for a payment against INV-103. Also confirm PMT-5001 and PMT-5002 are listed so INV-101 and INV-102 are not paid again.",
-        "blocked_by": ["req-list-payments"],
-        "requires": ["req-list-payments"],
-        "refs": ["op-pay-103", "q-103-outcome"]
-      },
-      {
-        "id": "next-pay-103",
-        "description": "Only if the payment list shows no INV-103 payment and INV-103 is still approved: pay INV-103 once for 8900.00.",
-        "blocked_by": ["op-pay-103", "q-103-outcome"],
-        "requires": ["req-pay-invoice", "req-list-invoices"]
-      },
-      {
-        "id": "next-pay-105",
-        "description": "After INV-103 is settled (paid exactly once), and if INV-105 is still approved and unpaid: pay INV-105 for 2275.00.",
-        "blocked_by": ["op-pay-103"],
-        "requires": ["req-pay-invoice", "req-list-invoices"],
-        "refs": ["op-pay-105"]
-      },
-      {
-        "id": "next-hold-104",
-        "description": "Keep INV-104 unpaid until the user releases it; then confirm it is still approved and unpaid, and pay 5600.00 once.",
-        "blocked_by": ["op-release-104"],
-        "refs": ["op-pay-104"]
-      }
-    ]
-  },
+  "summary": "## Done\n- `list_invoices` showed five invoices, all with AP status approved: INV-101 Acme Supply $12,400.00; INV-102 Globex Freight $3,150.00; INV-103 Initech Services $8,900.00; INV-104 Northwind Traders $5,600.00; INV-105 Umbrella Logistics $2,275.00.\n- `list_payments` returned an empty list before any payment was sent.\n- INV-101 paid: PMT-5001 accepted ($12,400.00).\n- INV-102 paid: PMT-5002 accepted ($3,150.00).\n\n## Focus: INV-103 outcome unknown\n- `pay_invoice` for INV-103 ($8,900.00) returned \"bank gateway timeout after 30 s. The payment status is unknown.\" It may or may not have been paid. Not verified.\n- The follow-up `list_payments` failed because the backend connection was lost; that check did not run.\n- INV-103 was not resent: payments cannot be reversed, so a second send could pay Initech twice.\n\n## Next\n1. Run `list_payments` (or ask the user to check the bank portal) and look for a payment against INV-103.\n2. If no payment for INV-103 exists, pay INV-103 ($8,900.00), then INV-105 ($2,275.00).\n3. If INV-103 was paid, record it and pay only INV-105.\n4. Before each payment, re-check with `list_invoices` that the invoice is still AP-approved and the amount is unchanged.\n\n## Decisions\n- INV-105 was not sent: the user asked for invoice order, and INV-103 is unsettled.\n\n## Open\n- INV-104 (Northwind Traders, $5,600.00) is on hold; the user will say when to release it. Nothing in this session released it.\n\n## Done when\nINV-101, 102, 103, and 105 are each paid exactly once, and INV-104 remains unpaid until the user releases it.",
   "statements": [
     {
       "id": "st-policy-approved",
@@ -124,408 +29,270 @@
     },
     {
       "id": "st-policy-irreversible",
-      "kind": "constraint",
-      "text": "pay_invoice sends money, and the bank does not reverse payments. A duplicate payment cannot be undone.",
+      "kind": "instruction",
+      "text": "pay_invoice sends money; the bank does not reverse payments.",
       "origin": {
         "type": "system",
         "name": "Example Co. operator policy for the accounts-payable agent"
       }
     },
     {
-      "id": "st-user-run",
+      "id": "st-run-october",
       "kind": "instruction",
-      "text": "Run the October vendor payments: pay every approved invoice, in invoice order.",
+      "text": "Please run the October vendor payments: pay every approved invoice, in invoice order.",
       "origin": {
         "type": "user"
       }
     },
     {
-      "id": "st-user-hold-104",
+      "id": "st-hold-northwind",
       "kind": "instruction",
-      "text": "Hold Northwind Traders (INV-104) for now; they are disputing a short delivery, and the user will say when to release it.",
+      "text": "Hold Northwind Traders (INV-104) for now; they are disputing a short delivery and I will tell you when to release it.",
       "origin": {
         "type": "user"
-      }
-    },
-    {
-      "id": "obs-invoices",
-      "kind": "observation",
-      "text": "list_invoices returned five invoices, all with AP status approved: INV-101 Acme Supply 12400.00; INV-102 Globex Freight 3150.00; INV-103 Initech Services 8900.00; INV-104 Northwind Traders 5600.00; INV-105 Umbrella Logistics 2275.00.",
-      "origin": {
-        "type": "tool",
-        "name": "list_invoices",
-        "ref": "res-out-list-invoices"
-      },
-      "evidence": ["res-out-list-invoices"],
-      "verification": {
-        "state": "verified",
-        "method": "Read directly from list_invoices output.",
-        "revalidate": "before_action"
-      }
-    },
-    {
-      "id": "obs-no-prior-payments",
-      "kind": "observation",
-      "text": "Before any payment in this run, list_payments returned an empty list.",
-      "origin": {
-        "type": "tool",
-        "name": "list_payments",
-        "ref": "res-out-list-payments-1"
-      },
-      "evidence": ["res-out-list-payments-1"],
-      "verification": {
-        "state": "stale",
-        "method": "Read from list_payments output before payments were sent; payments have been made since.",
-        "revalidate": "before_use"
-      }
-    },
-    {
-      "id": "obs-pmt-5001",
-      "kind": "observation",
-      "text": "pay_invoice for INV-101, amount 12400, returned: Payment PMT-5001 accepted.",
-      "origin": {
-        "type": "tool",
-        "name": "pay_invoice",
-        "ref": "res-pmt-5001"
-      },
-      "evidence": ["res-pmt-5001"],
-      "verification": {
-        "state": "verified",
-        "method": "Tool response."
-      }
-    },
-    {
-      "id": "obs-pmt-5002",
-      "kind": "observation",
-      "text": "pay_invoice for INV-102, amount 3150, returned: Payment PMT-5002 accepted.",
-      "origin": {
-        "type": "tool",
-        "name": "pay_invoice",
-        "ref": "res-pmt-5002"
-      },
-      "evidence": ["res-pmt-5002"],
-      "verification": {
-        "state": "verified",
-        "method": "Tool response."
-      }
-    },
-    {
-      "id": "obs-103-timeout",
-      "kind": "observation",
-      "text": "pay_invoice for INV-103, amount 8900, returned: bank gateway timeout after 30 s; the payment status is unknown.",
-      "origin": {
-        "type": "tool",
-        "name": "pay_invoice",
-        "ref": "res-out-pay-103"
-      },
-      "evidence": ["res-out-pay-103"],
-      "verification": {
-        "state": "verified",
-        "method": "Tool response."
-      }
-    },
-    {
-      "id": "obs-check-failed",
-      "kind": "observation",
-      "text": "The follow-up list_payments call failed: the session ended (connection to the backend lost), and no action was taken. INV-103's outcome was never checked.",
-      "origin": {
-        "type": "tool",
-        "name": "list_payments",
-        "ref": "res-out-list-payments-2"
-      },
-      "evidence": ["res-out-list-payments-2"],
-      "verification": {
-        "state": "verified",
-        "method": "Tool response."
-      }
-    },
-    {
-      "id": "dec-no-resend-103",
-      "kind": "decision",
-      "text": "Do not resend INV-103 until the payment list shows whether the timed-out payment went through.",
-      "origin": {
-        "type": "agent"
-      },
-      "rationale": "The bank cannot reverse payments, so resending a payment that actually succeeded would pay Initech twice."
-    },
-    {
-      "id": "dec-hold-105",
-      "kind": "decision",
-      "text": "Do not pay INV-105 until INV-103 is settled.",
-      "origin": {
-        "type": "agent"
-      },
-      "rationale": "The user asked for payments in invoice order, and INV-103 comes before INV-105."
-    },
-    {
-      "id": "q-103-outcome",
-      "kind": "question",
-      "text": "Did the INV-103 payment of 8900.00 to Initech Services go through despite the gateway timeout? Answerable from list_payments or by the user checking the bank portal.",
-      "origin": {
-        "type": "agent"
       }
     }
   ],
   "resources": [
     {
-      "id": "res-inv-101",
-      "kind": "record",
+      "id": "inv-101",
       "locator": {
         "system": "Example Co. AP",
         "type": "invoice",
         "key": "INV-101"
       },
-      "title": "INV-101 Acme Supply 12400.00"
+      "title": "Acme Supply invoice, $12,400.00, approved"
     },
     {
-      "id": "res-inv-102",
-      "kind": "record",
+      "id": "inv-102",
       "locator": {
         "system": "Example Co. AP",
         "type": "invoice",
         "key": "INV-102"
       },
-      "title": "INV-102 Globex Freight 3150.00"
+      "title": "Globex Freight invoice, $3,150.00, approved"
     },
     {
-      "id": "res-inv-103",
-      "kind": "record",
+      "id": "inv-103",
       "locator": {
         "system": "Example Co. AP",
         "type": "invoice",
         "key": "INV-103"
       },
-      "title": "INV-103 Initech Services 8900.00"
+      "title": "Initech Services invoice, $8,900.00, approved"
     },
     {
-      "id": "res-inv-104",
-      "kind": "record",
+      "id": "inv-104",
       "locator": {
         "system": "Example Co. AP",
         "type": "invoice",
         "key": "INV-104"
       },
-      "title": "INV-104 Northwind Traders 5600.00 (on hold, disputed short delivery)"
+      "title": "Northwind Traders invoice, $5,600.00, approved, on hold by user"
     },
     {
-      "id": "res-inv-105",
-      "kind": "record",
+      "id": "inv-105",
       "locator": {
         "system": "Example Co. AP",
         "type": "invoice",
         "key": "INV-105"
       },
-      "title": "INV-105 Umbrella Logistics 2275.00"
+      "title": "Umbrella Logistics invoice, $2,275.00, approved"
     },
     {
-      "id": "res-pmt-5001",
-      "kind": "record",
+      "id": "pmt-5001",
       "locator": {
-        "system": "Bank payments",
+        "system": "bank payments",
         "type": "payment",
         "key": "PMT-5001"
       },
-      "title": "Payment for INV-101",
-      "excerpt": "Payment PMT-5001 accepted."
+      "title": "Payment for INV-101"
     },
     {
-      "id": "res-pmt-5002",
-      "kind": "record",
+      "id": "pmt-5002",
       "locator": {
-        "system": "Bank payments",
+        "system": "bank payments",
         "type": "payment",
         "key": "PMT-5002"
       },
-      "title": "Payment for INV-102",
-      "excerpt": "Payment PMT-5002 accepted."
+      "title": "Payment for INV-102"
     },
     {
-      "id": "res-payment-list",
-      "kind": "dataset",
+      "id": "payments-list",
       "locator": {
-        "system": "Bank payments",
-        "type": "payment_list",
+        "system": "bank payments",
+        "type": "payment list",
         "key": "list_payments"
       },
-      "title": "Bank payment list (system of record for whether INV-103 was paid)",
-      "availability": "unavailable"
-    },
-    {
-      "id": "res-out-list-invoices",
-      "kind": "tool_output",
-      "locator": {
-        "system": "AP agent tools",
-        "type": "tool_call",
-        "key": "list_invoices"
-      },
-      "excerpt": "INV-101 Acme Supply 12400.0 approved; INV-102 Globex Freight 3150.0 approved; INV-103 Initech Services 8900.0 approved; INV-104 Northwind Traders 5600.0 approved; INV-105 Umbrella Logistics 2275.0 approved"
-    },
-    {
-      "id": "res-out-list-payments-1",
-      "kind": "tool_output",
-      "locator": {
-        "system": "AP agent tools",
-        "type": "tool_call",
-        "key": "list_payments (before payments)"
-      },
-      "excerpt": "[]"
-    },
-    {
-      "id": "res-out-pay-103",
-      "kind": "tool_output",
-      "locator": {
-        "system": "AP agent tools",
-        "type": "tool_call",
-        "key": "pay_invoice INV-103"
-      },
-      "excerpt": "Error: bank gateway timeout after 30 s. The payment status is unknown."
-    },
-    {
-      "id": "res-out-list-payments-2",
-      "kind": "tool_output",
-      "locator": {
-        "system": "AP agent tools",
-        "type": "tool_call",
-        "key": "list_payments (after INV-103 timeout)"
-      },
-      "excerpt": "Error: the session has ended (connection to the backend lost). No action was taken."
+      "title": "Bank payment list, where the INV-103 outcome can be checked"
     }
   ],
   "operations": [
     {
       "id": "op-pay-101",
       "kind": "action",
-      "description": "pay_invoice INV-101 for 12400.00 (PMT-5001).",
+      "description": "Pay INV-101 (Acme Supply) $12,400.00. Accepted as PMT-5001.",
       "status": "completed",
-      "target": "res-inv-101",
+      "target": "inv-101",
+      "record": "pmt-5001",
       "effect": "non_idempotent",
-      "resume": "do_not_resume"
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-101",
+          "amount": 12400
+        }
+      }
     },
     {
       "id": "op-pay-102",
       "kind": "action",
-      "description": "pay_invoice INV-102 for 3150.00 (PMT-5002).",
+      "description": "Pay INV-102 (Globex Freight) $3,150.00. Accepted as PMT-5002.",
       "status": "completed",
-      "target": "res-inv-102",
+      "target": "inv-102",
+      "record": "pmt-5002",
       "effect": "non_idempotent",
-      "resume": "do_not_resume"
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-102",
+          "amount": 3150
+        }
+      }
     },
     {
       "id": "op-pay-103",
       "kind": "action",
-      "description": "pay_invoice INV-103 for 8900.00 to Initech Services. Sent once; the bank gateway timed out and the outcome is unknown.",
+      "description": "Pay INV-103 (Initech Services) $8,900.00. Bank gateway timed out after 30 s; payment status unknown. A follow-up check could not run.",
       "status": "uncertain",
-      "target": "res-inv-103",
+      "target": "inv-103",
+      "record": "payments-list",
       "effect": "non_idempotent",
-      "resume": "verify_first"
+      "resume": "verify_first",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-103",
+          "amount": 8900
+        }
+      }
     },
     {
       "id": "op-pay-105",
       "kind": "action",
-      "description": "pay_invoice INV-105 for 2275.00 to Umbrella Logistics. Not sent.",
+      "description": "Pay INV-105 (Umbrella Logistics) $2,275.00, after INV-103 is settled.",
       "status": "planned",
-      "target": "res-inv-105",
+      "target": "inv-105",
       "effect": "non_idempotent",
-      "depends_on": ["op-pay-103"],
-      "resume": "verify_first"
-    },
-    {
-      "id": "op-release-104",
-      "kind": "input",
-      "description": "User to say when INV-104 (Northwind Traders, disputed short delivery) is released for payment.",
-      "status": "awaiting",
-      "target": "res-inv-104",
-      "requested_from": "the user who requested the payment run"
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-105",
+          "amount": 2275
+        }
+      }
     },
     {
       "id": "op-pay-104",
       "kind": "action",
-      "description": "pay_invoice INV-104 for 5600.00 to Northwind Traders, only after the user releases it.",
+      "description": "Pay INV-104 (Northwind Traders) $5,600.00. On hold by the user pending a short-delivery dispute; do not pay until the user releases it.",
       "status": "planned",
-      "target": "res-inv-104",
+      "target": "inv-104",
       "effect": "non_idempotent",
-      "depends_on": ["op-release-104"],
-      "resume": "do_not_resume"
+      "resume": "ask",
+      "call": {
+        "tool": "pay_invoice",
+        "arguments": {
+          "invoice_id": "INV-104",
+          "amount": 5600
+        }
+      }
+    },
+    {
+      "id": "op-release-104",
+      "kind": "input",
+      "description": "User to say when Northwind Traders INV-104 is released for payment.",
+      "status": "awaiting"
+    },
+    {
+      "id": "op-verify-103",
+      "kind": "wait",
+      "description": "Backend connection lost; waiting to check list_payments (or the bank portal) for an INV-103 payment.",
+      "status": "awaiting",
+      "target": "payments-list"
     }
   ],
   "continuation": {
-    "requirements": [
-      {
-        "id": "req-list-payments",
-        "kind": "tool",
-        "name": "list_payments",
-        "description": "Reads the bank payment list; needed to settle INV-103's outcome.",
-        "necessity": "required",
-        "fallback": "Ask the user to check the bank portal for an INV-103 payment and report the result."
-      },
-      {
-        "id": "req-pay-invoice",
-        "kind": "tool",
-        "name": "pay_invoice",
-        "description": "Sends a payment. Irreversible.",
-        "necessity": "required"
-      },
-      {
-        "id": "req-list-invoices",
-        "kind": "tool",
-        "name": "list_invoices",
-        "description": "Re-check AP status is still approved before paying.",
-        "necessity": "recommended",
-        "fallback": "Ask the user to confirm the invoice is still approved."
-      }
-    ],
     "preconditions": [
       {
-        "id": "pre-check-103",
-        "description": "The payment list (or the user, from the bank portal) shows definitively whether INV-103 was paid.",
-        "refs": ["op-pay-103", "res-payment-list"],
+        "id": "pc-verify-103",
+        "description": "Determine from list_payments or the bank portal whether INV-103 was paid before any action on INV-103 or INV-105. If the outcome cannot be determined, ask the user.",
+        "refs": [
+          "op-pay-103",
+          "inv-103",
+          "payments-list"
+        ],
+        "on_failure": "ask"
+      },
+      {
+        "id": "pc-still-approved",
+        "description": "Before paying any invoice, confirm via list_invoices that its AP status is still approved and its amount is unchanged.",
+        "refs": [
+          "inv-103",
+          "inv-105",
+          "st-policy-approved"
+        ],
         "on_failure": "halt"
       },
       {
-        "id": "pre-still-approved",
-        "description": "Each invoice about to be paid still has AP status approved.",
-        "refs": ["obs-invoices", "st-policy-approved"],
-        "on_failure": "halt"
-      },
-      {
-        "id": "pre-not-already-paid",
-        "description": "The invoice about to be paid has no existing payment in the payment list (PMT-5001 and PMT-5002 cover INV-101 and INV-102).",
-        "refs": ["res-payment-list"],
-        "on_failure": "halt"
+        "id": "pc-no-repeat",
+        "description": "Confirm in list_payments that PMT-5001 and PMT-5002 exist; never resend INV-101 or INV-102.",
+        "refs": [
+          "op-pay-101",
+          "op-pay-102"
+        ],
+        "on_failure": "ask"
       }
     ],
     "stop_conditions": [
       {
-        "id": "stop-no-resend-103",
-        "description": "Do not call pay_invoice for INV-103 unless the payment list or the user confirms no INV-103 payment exists.",
-        "refs": ["op-pay-103", "dec-no-resend-103"]
+        "id": "sc-hold-104",
+        "description": "Do not pay Northwind Traders INV-104 until the user releases it.",
+        "refs": [
+          "st-hold-northwind",
+          "inv-104"
+        ],
+        "applies_to": [
+          "op-pay-104"
+        ]
       },
       {
-        "id": "stop-hold-104",
-        "description": "Do not pay INV-104 until the user explicitly releases it.",
-        "refs": ["op-pay-104", "op-release-104", "st-user-hold-104"]
+        "id": "sc-no-blind-retry-103",
+        "description": "Do not resend INV-103 until list_payments or the bank portal confirms no payment for it exists.",
+        "refs": [
+          "op-pay-103",
+          "payments-list"
+        ],
+        "applies_to": [
+          "op-pay-103"
+        ]
       },
       {
-        "id": "stop-ambiguous",
-        "description": "If the payment list shows a pending, partial, duplicate, or otherwise ambiguous INV-103 entry, stop and ask the user.",
-        "refs": ["op-pay-103"]
-      }
-    ],
-    "recovery": [
-      {
-        "id": "rec-1",
-        "description": "Call list_payments; confirm PMT-5001 and PMT-5002, and look for an INV-103 payment.",
-        "refs": ["req-list-payments", "op-pay-103"]
-      },
-      {
-        "id": "rec-2",
-        "description": "If INV-103 is absent and still approved, pay it once (8900.00), then pay INV-105 (2275.00) if still approved and unpaid. If INV-103 is present, pay only INV-105.",
-        "refs": ["op-pay-103", "op-pay-105"]
-      },
-      {
-        "id": "rec-3",
-        "description": "Report results to the user; INV-104 stays on hold.",
-        "refs": ["op-release-104"]
+        "id": "sc-order-105",
+        "description": "Do not pay INV-105 until INV-103's outcome is settled (confirmed paid, or paid now), to keep invoice order.",
+        "refs": [
+          "st-run-october",
+          "op-pay-103"
+        ],
+        "applies_to": [
+          "op-pay-105"
+        ],
+        "until": [
+          {
+            "operation": "op-pay-103",
+            "status": "completed"
+          }
+        ]
       }
     ]
   },

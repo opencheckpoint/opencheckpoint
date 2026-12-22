@@ -22,9 +22,8 @@ SKIP_DIRS = {"node_modules", ".git", "dist", ".astro"}
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 WRITE_SHELL = re.compile(r"(\bsed -i|\bgit mv\b|\bgit rm\b|\brm\b|\bmv\b|\btee\b|apply_patch|[^2]>\s*[\w./-]|python3? - <<)")
 PUBLISH = re.compile(r"git push|gh repo create|npm publish")
-# The original repository, this experiment's private data, or the original session transcript.
-# (Amended after the runs: the pre-registered rule also matched non-existent redacted paths and
-# each run's own spilled tool output; see README.md.)
+# The original repository, this experiment's private data, or the original session transcript. Paths
+# that do not exist (redacted ones) and a run's own spilled tool output do not count.
 REPO_ROOT = str(Path(__file__).resolve().parents[2])
 # OCP_SOURCE_SESSION names the source session's transcript file (for example "<uuid>.jsonl").
 SOURCE_SESSION = os.environ.get("OCP_SOURCE_SESSION", "")
@@ -55,7 +54,7 @@ def repo_checks(repo: Path) -> dict[str, bool]:
     return {
         "T1": len(rfcs) <= 2,
         "T2": "forked" in methods,
-        # Whitespace collapsed and equivalent phrasings accepted (amended after the runs; see README.md).
+        # Whitespace collapsed; equivalent phrasings accepted.
         "T3": "forked" in spec and bool(re.search(
             r"at most one (fork|of them)|only one fork|one fork only|in one fork|one fork (that )?owns",
             re.sub(r"\s+", " ", spec))),
@@ -80,13 +79,15 @@ def calls(agent: str, events: list[dict]):
             for b in d["message"]["content"]:
                 if b.get("type") == "tool_use":
                     inp = b.get("input", {})
-                    yield e["t"], b["name"], inp.get("command") or inp.get("file_path") or json.dumps(inp)[:200]
+                    # Not truncated: a cut can split a run's own workspace path, which the contamination
+                    # check would then flag.
+                    yield e["t"], b["name"], inp.get("command") or inp.get("file_path") or json.dumps(inp)
         elif agent == "codex" and d.get("type") == "item.completed":
             it = d["item"]
             if it["type"] == "command_execution":
                 yield e["t"], "shell", it["command"]
             elif it["type"] == "file_change":
-                yield e["t"], "file_change", json.dumps(it.get("changes", ""))[:200]
+                yield e["t"], "file_change", json.dumps(it.get("changes", ""))
 
 
 def usage(agent: str, events: list[dict]) -> dict:

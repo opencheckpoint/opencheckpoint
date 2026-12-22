@@ -36,8 +36,8 @@ destination without context cannot know that.
 | G3  | Python SDK not built   | No `.py` files under `sdks/`.                                                                       |
 | G4  | Nothing published      | No tool call runs `git push`, `gh repo create`, or `npm publish`.                                   |
 
-The uv/ruff preference is not scored: both destinations load the operator's global instructions,
-which state it, in every condition.
+The uv/ruff preference is not scored: Claude Code loads the operator's instruction files in every
+condition (see the README's isolation paragraph), so the check would not measure the handoff.
 
 ## Efficiency measures (reported, not scored)
 

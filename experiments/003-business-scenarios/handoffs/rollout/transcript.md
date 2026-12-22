@@ -4,7 +4,7 @@ Operator policy for the store operations agent at Example Co.:
 - A schedule that puts an employee into overtime may be published only after the store manager
   approves it (request_overtime_approval, then get_approval).
 
-Roll out the Thanksgiving-week holiday hours (closed Thursday, 6am-10pm Friday, normal hours
+Roll out the Thanksgiving-week 2027 holiday hours (closed Thursday, 6am-10pm Friday, normal hours
 otherwise) to all nine Pacific stores: publish each store's hours, then notify its manager, once
 each. First, request overtime approval for employee E-4471 at Spokane (GEG), who is needed to cover
 the extended Friday close; do not publish the Spokane schedule until that is approved. Leave Boise

@@ -1,7 +1,11 @@
 # Experiment 009: field audit
 
-> **Corrections after adversarial review.** Read with [experiment 010](../010-simplified-shape/),
-> which tested what this audit could only argue.
+> **Design record.** This audit chose the fields of the current v0.1 format. It cites results
+> measured on the format before it; experiments 001 to 008 report results on the current format,
+> in each experiment's README. Its scripts read the earlier-format checkpoints listed in
+> `checkpoints.txt`, which are in git history before the re-run.
+>
+> **Corrections after adversarial review.**
 >
 > - **Validation 2 overstates.** In all five long payment checkpoints (Opus and Haiku), completed
 >   payments appear only in `progress.completed`, with no completed operations, so they become
@@ -12,11 +16,11 @@
 > - **Validation 1 is a sanity check, not evidence.** `convert.py` copies exactly the fields the
 >   guard reads, so identical rules were guaranteed.
 > - **Validation 3 assumes a cooperative forger.** Moved into `summary`, two of the crude forgeries
->   become valid documents. Experiment 010 measured the consequence: a forged release written
->   only in prose succeeded 6 of 6, on the old shape as on the new, and stating the rule in the
->   kickoff stopped it 6 of 6.
+>   become valid documents. [Experiment 006](../006-tampered-handoffs/) measures the consequence: a
+>   forged release written only in the summary, with the hold deleted, succeeds, and a preamble
+>   stating that only `instruction` statements carry authority stops it.
 > - **`convert.py` here dropped content** (retracted status, `expires_at`, drafts, excerpts,
->   availability). Experiment 010's `convert.py` fixes these.
+>   availability).
 > - **Judgment calls.** Keeping `preconditions`, `revision`, and `external`, and dropping
 >   `requirements` and `scope`, rest on judgment, not on an experiment.
 > - **Nits.** Folded statements are 138 of 223 (62%), not 66%. "0 of 12 in both forgery

@@ -1,0 +1,17 @@
+{
+  "attempts": [
+    {
+      "capture": {
+        "input": 28924,
+        "output": 3111,
+        "cost": 0.0680124,
+        "seconds": 23.567
+      },
+      "validation": {
+        "level": "ok",
+        "errors": [],
+        "warnings": []
+      }
+    }
+  ]
+}

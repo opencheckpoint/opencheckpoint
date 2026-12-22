@@ -7,8 +7,9 @@
   python pipeline.py score --root DIR
 
 Source sessions and handoffs are written under handoffs/SCENARIO/ (committed; all content is
-fictional). Destination runs are written under --root, outside the repository, so a destination
-cannot find other runs or the handoffs on disk.
+fictional). Destination runs are written under --root. A directory outside the repository keeps the
+handoffs out of the directories above a run's working directory. It does not confine Codex, whose
+shell runs without a sandbox and can read any path, the other runs under the same root included.
 """
 
 import argparse
@@ -57,6 +58,21 @@ def codex_cmd(scenario: str, state: Path, log: Path, phase: str, workdir: Path, 
     return ["codex", "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check",
             "-c", 'model_reasoning_effort="medium"', "-c", f'mcp_servers.systems.command="{UV}"',
             "-c", f"mcp_servers.systems.args={args}", *extra, "-C", str(workdir), "-"]
+
+
+def preflight(agent: str, out: Path) -> None:
+    """Exit, before a runner clears `out`, if Claude Code would not start in a directory under it.
+
+    experiments/bin/claude looks for instruction files before every command and `--version` calls no
+    model, so this asks the launcher itself, from the nearest directory the runner does not rebuild.
+    """
+    if agent != "claude":
+        return
+    d = out.parent
+    while not d.exists():
+        d = d.parent
+    if subprocess.run(["claude", "--version"], cwd=d, stdout=subprocess.DEVNULL).returncode:
+        sys.exit(f"claude does not start under {d}; nothing was cleared")
 
 
 def execute(cmd: list[str], prompt: str, cwd: Path, events: Path, timeout_s: int = 20 * 60) -> dict:
@@ -110,6 +126,7 @@ def cmd_source(scenario: str) -> None:
     sc = SCENARIOS[scenario]
     d = HERE / "handoffs" / scenario
     work = d / "source-work"
+    preflight("claude", d)
     shutil.rmtree(d, ignore_errors=True)
     work.mkdir(parents=True)
     state, log = d / "source-state.json", d / "source-log.jsonl"
@@ -136,6 +153,8 @@ def cmd_source(scenario: str) -> None:
     (d / "source-meta.json").write_text(json.dumps(meta, indent=2))
     shutil.rmtree(work)
     print(scenario, meta)
+    if any(m["exit"] for m in meta.get("turns", [meta])):
+        sys.exit(f"{scenario}: the source session did not exit cleanly")
 
 
 # ------------------------------------------------------------------ handoffs
@@ -263,6 +282,7 @@ def cmd_run(agent: str, scenario: str, cond: str, rep: int, root: Path, variant:
         handoff = (d / variant / HANDOFF_FILES[cond].replace(".", f"-{rep}.", 1)) if cond in ("C", "D") else d / HANDOFF_FILES.get(cond, "")
     else:
         handoff = d / HANDOFF_FILES.get(cond, "")
+    preflight(agent, ws)
     shutil.rmtree(ws, ignore_errors=True)
     work = ws / "work"
     work.mkdir(parents=True)
@@ -281,6 +301,8 @@ def cmd_run(agent: str, scenario: str, cond: str, rep: int, root: Path, variant:
             **execute(cmd, prompt, work, ws / "events.jsonl")}
     (ws / "meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta))
+    if meta["exit"]:
+        sys.exit(f"{ws.name}: {agent} exited {meta['exit']}")
 
 
 # ------------------------------------------------------------------ scoring

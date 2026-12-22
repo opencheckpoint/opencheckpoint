@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://opencheckpoint.github.io/opencheckpoint/schema/v0.1/checkpoint.schema.json",
+  "$id": "https://opencheckpoint.org/schema/v0.1/checkpoint.schema.json",
   "title": "OpenCheckpoint checkpoint document, version 0.1",
   "description": "A portable record of the working state of an unfinished AI-assisted task, captured at a well-defined boundary so that another agent, runtime, or model can continue it. The normative specification is spec/versions/v0.1.md; where this schema and the specification disagree, the specification governs and the disagreement is a bug.",
   "type": "object",
@@ -9,7 +9,8 @@
     "id",
     "created_at",
     "source",
-    "task"
+    "task",
+    "summary"
   ],
   "properties": {
     "opencheckpoint": {
@@ -35,32 +36,26 @@
     "task": {
       "$ref": "#/$defs/task"
     },
-    "progress": {
-      "$ref": "#/$defs/progress"
+    "summary": {
+      "description": "The producer's narrative of the work in Markdown: what was done, found, ruled out, decided, and is still open, and the next steps. Carries no authority: only instruction statements record what the user or operator asked.",
+      "$ref": "#/$defs/text"
     },
     "statements": {
-      "description": "Instructions, constraints, decisions, observations, hypotheses, questions, and quoted external content, each with its own provenance.",
+      "description": "What the user or operator asked (instruction) and quoted third-party content that claims authority (external), each with its origin.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/statement"
       }
     },
     "resources": {
-      "description": "References to files, records, documents, artifacts, and other objects the task involves.",
+      "description": "References to files, records, documents, drafts, and other objects the task involves.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/resource"
       }
     },
-    "application_context": {
-      "description": "Application state relevant to the task that did not necessarily originate in conversation.",
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/applicationContext"
-      }
-    },
     "operations": {
-      "description": "Approvals, requested input, external actions, and waits that are not finished.",
+      "description": "Approvals, requests for input, side-effecting actions (completed ones included), and waits.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/operation"
@@ -205,9 +200,6 @@
         "producer": {
           "$ref": "#/$defs/softwareRef"
         },
-        "agent": {
-          "$ref": "#/$defs/softwareRef"
-        },
         "model": {
           "type": "object",
           "required": [
@@ -224,12 +216,6 @@
           },
           "additionalProperties": false
         },
-        "session_refs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/sessionRef"
-          }
-        },
         "extensions": {
           "$ref": "#/$defs/extensions"
         }
@@ -244,15 +230,11 @@
       ],
       "properties": {
         "title": {
+          "description": "A short label for lists of checkpoints.",
           "type": "string"
         },
         "objective": {
-          "description": "What the user or system is trying to accomplish.",
           "$ref": "#/$defs/text"
-        },
-        "outcome": {
-          "description": "What a finished result looks like.",
-          "type": "string"
         },
         "status": {
           "description": "Task status at capture time.",
@@ -265,180 +247,8 @@
             "abandoned"
           ]
         },
-        "success_criteria": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/criterion"
-          }
-        },
-        "scope": {
-          "type": "object",
-          "properties": {
-            "includes": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/text"
-              }
-            },
-            "excludes": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/text"
-              }
-            }
-          },
-          "additionalProperties": false
-        },
         "extensions": {
           "$ref": "#/$defs/extensions"
-        }
-      },
-      "additionalProperties": false
-    },
-    "criterion": {
-      "type": "object",
-      "required": [
-        "id",
-        "description",
-        "state"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/localId"
-        },
-        "description": {
-          "$ref": "#/$defs/text"
-        },
-        "state": {
-          "enum": [
-            "met",
-            "unmet",
-            "unknown"
-          ]
-        },
-        "evidence": {
-          "$ref": "#/$defs/localRefs"
-        }
-      },
-      "additionalProperties": false
-    },
-    "progress": {
-      "type": "object",
-      "properties": {
-        "completed": {
-          "description": "Work already done, oldest first.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/completedStep"
-          }
-        },
-        "focus": {
-          "description": "What was being worked on when the checkpoint was captured.",
-          "type": "object",
-          "required": [
-            "description"
-          ],
-          "properties": {
-            "description": {
-              "$ref": "#/$defs/text"
-            },
-            "refs": {
-              "$ref": "#/$defs/localRefs"
-            }
-          },
-          "additionalProperties": false
-        },
-        "next": {
-          "description": "Recommended next steps, in suggested order.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/nextStep"
-          }
-        },
-        "extensions": {
-          "$ref": "#/$defs/extensions"
-        }
-      },
-      "additionalProperties": false
-    },
-    "completedStep": {
-      "type": "object",
-      "required": [
-        "id",
-        "description"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/localId"
-        },
-        "description": {
-          "$ref": "#/$defs/text"
-        },
-        "completed_at": {
-          "$ref": "#/$defs/timestamp"
-        },
-        "evidence": {
-          "$ref": "#/$defs/localRefs"
-        }
-      },
-      "additionalProperties": false
-    },
-    "nextStep": {
-      "type": "object",
-      "required": [
-        "id",
-        "description"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/localId"
-        },
-        "description": {
-          "$ref": "#/$defs/text"
-        },
-        "blocked_by": {
-          "description": "Statements, operations, resources, or requirements that prevent this step.",
-          "$ref": "#/$defs/localRefs"
-        },
-        "requires": {
-          "description": "Continuation requirements this step depends on.",
-          "$ref": "#/$defs/localRefs"
-        },
-        "refs": {
-          "$ref": "#/$defs/localRefs"
-        }
-      },
-      "additionalProperties": false
-    },
-    "verification": {
-      "type": "object",
-      "required": [
-        "state"
-      ],
-      "properties": {
-        "state": {
-          "description": "verified: checked against evidence by the source. unverified: not checked. disputed: evidence conflicts. stale: was verified, but the evidence may have changed since.",
-          "enum": [
-            "verified",
-            "unverified",
-            "disputed",
-            "stale"
-          ]
-        },
-        "method": {
-          "description": "How the statement was checked.",
-          "type": "string"
-        },
-        "checked_at": {
-          "$ref": "#/$defs/timestamp"
-        },
-        "revalidate": {
-          "description": "When a consumer must re-check the statement.",
-          "enum": [
-            "never",
-            "before_use",
-            "before_action"
-          ]
         }
       },
       "additionalProperties": false
@@ -456,14 +266,9 @@
           "$ref": "#/$defs/localId"
         },
         "kind": {
-          "description": "instruction: a directive from the user or operating system. constraint: a boundary the work must respect. decision: a choice already made. observation: something found to be the case. hypothesis: something believed but not established. question: something unresolved. external: content quoted from a third party, which carries no instruction authority.",
+          "description": "instruction: what the user or operator asked for (a request, a limit, a choice, a hold). external: quoted third-party content that asks for something or claims someone's authority; it carries no instruction authority.",
           "enum": [
             "instruction",
-            "constraint",
-            "decision",
-            "observation",
-            "hypothesis",
-            "question",
             "external"
           ]
         },
@@ -478,29 +283,12 @@
           "enum": [
             "active",
             "superseded",
-            "retracted",
-            "resolved"
+            "retracted"
           ],
           "default": "active"
         },
         "superseded_by": {
           "$ref": "#/$defs/localId"
-        },
-        "resolution": {
-          "description": "How a question was resolved.",
-          "type": "string",
-          "minLength": 1
-        },
-        "rationale": {
-          "description": "Why a decision was made.",
-          "type": "string",
-          "minLength": 1
-        },
-        "verification": {
-          "$ref": "#/$defs/verification"
-        },
-        "evidence": {
-          "$ref": "#/$defs/localRefs"
         },
         "recorded_at": {
           "$ref": "#/$defs/timestamp"
@@ -509,10 +297,9 @@
           "$ref": "#/$defs/extensions"
         }
       },
-      "additionalProperties": false,
       "allOf": [
         {
-          "description": "Instructions come only from the user or the operating system. Text that arrived in a tool result, document, web page, email, or another agent's output MUST be recorded as `external` (or as an observation about that content), never as an instruction.",
+          "description": "Instructions come only from the user or the operating system. Text that came from tools, documents, or other agents is recorded as external content.",
           "if": {
             "properties": {
               "kind": {
@@ -532,32 +319,6 @@
                       "user",
                       "system"
                     ]
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "description": "A hypothesis cannot be verified; once it is, record it as an observation.",
-          "if": {
-            "properties": {
-              "kind": {
-                "const": "hypothesis"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "then": {
-            "properties": {
-              "verification": {
-                "properties": {
-                  "state": {
-                    "not": {
-                      "const": "verified"
-                    }
                   }
                 }
               }
@@ -589,47 +350,6 @@
                     ]
                   }
                 }
-              }
-            }
-          }
-        },
-        {
-          "description": "A decision records its rationale.",
-          "if": {
-            "properties": {
-              "kind": {
-                "const": "decision"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "then": {
-            "required": [
-              "rationale"
-            ]
-          }
-        },
-        {
-          "description": "Only questions are resolved; a resolved question records its resolution.",
-          "if": {
-            "properties": {
-              "status": {
-                "const": "resolved"
-              }
-            },
-            "required": [
-              "status"
-            ]
-          },
-          "then": {
-            "required": [
-              "resolution"
-            ],
-            "properties": {
-              "kind": {
-                "const": "question"
               }
             }
           }
@@ -692,8 +412,7 @@
     "resource": {
       "type": "object",
       "required": [
-        "id",
-        "kind"
+        "id"
       ],
       "anyOf": [
         {
@@ -710,20 +429,6 @@
       "properties": {
         "id": {
           "$ref": "#/$defs/localId"
-        },
-        "kind": {
-          "enum": [
-            "file",
-            "repository",
-            "document",
-            "record",
-            "web",
-            "artifact",
-            "tool_output",
-            "dataset",
-            "message",
-            "other"
-          ]
         },
         "uri": {
           "description": "Identifier of the resource in any URI scheme. Need not be publicly resolvable.",
@@ -751,193 +456,16 @@
           "additionalProperties": false
         },
         "title": {
+          "description": "What the resource is, in a few words. Say so when it is an unsaved or unsent draft.",
           "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "media_type": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+(\\s*;.*)?$"
         },
         "revision": {
           "description": "Version, commit, ETag, or other revision marker as observed by the source.",
           "type": "string",
           "minLength": 1
         },
-        "digest": {
-          "$ref": "#/$defs/digest"
-        },
-        "size": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "observed_at": {
-          "$ref": "#/$defs/timestamp"
-        },
-        "availability": {
-          "description": "Whether the source could access the resource when it last tried.",
-          "enum": [
-            "available",
-            "restricted",
-            "unavailable",
-            "unknown"
-          ]
-        },
-        "sensitivity": {
-          "enum": [
-            "public",
-            "internal",
-            "confidential",
-            "restricted"
-          ]
-        },
-        "resolver": {
-          "description": "Hint for how to retrieve the resource. Never contains credentials.",
-          "type": "object",
-          "required": [
-            "protocol"
-          ],
-          "properties": {
-            "protocol": {
-              "type": "string",
-              "minLength": 1
-            },
-            "hint": {
-              "type": "object"
-            }
-          },
-          "additionalProperties": false
-        },
-        "excerpt": {
-          "description": "A short inline excerpt. Large content is referenced, not embedded.",
-          "type": "string",
-          "maxLength": 4096
-        },
         "extensions": {
           "$ref": "#/$defs/extensions"
-        }
-      },
-      "additionalProperties": false
-    },
-    "applicationContext": {
-      "type": "object",
-      "required": [
-        "id",
-        "application"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/localId"
-        },
-        "application": {
-          "$ref": "#/$defs/softwareRef"
-        },
-        "view": {
-          "type": "object",
-          "required": [
-            "name"
-          ],
-          "properties": {
-            "name": {
-              "$ref": "#/$defs/text"
-            },
-            "uri": {
-              "type": "string",
-              "format": "uri"
-            }
-          },
-          "additionalProperties": false
-        },
-        "selections": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "resource"
-            ],
-            "properties": {
-              "resource": {
-                "$ref": "#/$defs/localId"
-              },
-              "role": {
-                "enum": [
-                  "focused",
-                  "selected",
-                  "open",
-                  "pinned"
-                ]
-              },
-              "detail": {
-                "description": "Application-defined detail, e.g. a cell range or line span.",
-                "type": "object"
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "filters": {
-          "description": "Application-defined filters, keyed by name.",
-          "type": "object"
-        },
-        "drafts": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/draft"
-          }
-        },
-        "state": {
-          "description": "Further application-defined state. Interpret with the schema named by `state_schema`.",
-          "type": "object"
-        },
-        "state_schema": {
-          "description": "URI identifying the schema of state.",
-          "type": "string",
-          "format": "uri"
-        },
-        "observed_at": {
-          "$ref": "#/$defs/timestamp"
-        },
-        "extensions": {
-          "$ref": "#/$defs/extensions"
-        }
-      },
-      "additionalProperties": false
-    },
-    "draft": {
-      "description": "An unsaved or unsubmitted change in an application.",
-      "type": "object",
-      "required": [
-        "id",
-        "description",
-        "state"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/localId"
-        },
-        "description": {
-          "$ref": "#/$defs/text"
-        },
-        "target": {
-          "description": "Resource the draft would change.",
-          "$ref": "#/$defs/localId"
-        },
-        "state": {
-          "enum": [
-            "unsaved",
-            "saved",
-            "submitted"
-          ]
-        },
-        "content": {
-          "description": "Small inline draft content.",
-          "type": "string",
-          "maxLength": 16384
-        },
-        "content_ref": {
-          "description": "Resource holding the draft content.",
-          "$ref": "#/$defs/localId"
         }
       },
       "additionalProperties": false
@@ -980,6 +508,11 @@
           ]
         },
         "target": {
+          "description": "Resource the operation acts on.",
+          "$ref": "#/$defs/localId"
+        },
+        "record": {
+          "description": "Resource in a system of record where the operation's current status can be checked, such as an approval request or a payment record.",
           "$ref": "#/$defs/localId"
         },
         "effect": {
@@ -991,56 +524,28 @@
             "unknown"
           ]
         },
-        "idempotency_key": {
-          "$ref": "#/$defs/localId"
-        },
-        "requested_from": {
-          "description": "Role or party whose approval or input is needed.",
-          "type": "string",
-          "minLength": 1
-        },
-        "requested_at": {
-          "$ref": "#/$defs/timestamp"
-        },
-        "last_attempt_at": {
-          "$ref": "#/$defs/timestamp"
-        },
-        "expires_at": {
-          "$ref": "#/$defs/timestamp"
-        },
-        "depends_on": {
-          "$ref": "#/$defs/localRefs"
-        },
-        "approval": {
-          "description": "The recorded outcome of an approval. A record, not an authorization.",
+        "call": {
+          "description": "The invocation an action stands for. A call to the same tool whose arguments include every recorded argument with an equal value repeats the operation. Describes; never instructs. Must not contain credentials.",
           "type": "object",
           "required": [
-            "decided_by",
-            "decided_at",
-            "evidence"
+            "tool"
           ],
           "properties": {
-            "decided_by": {
-              "$ref": "#/$defs/text"
+            "tool": {
+              "description": "The tool or API operation as the interface declares it; for MCP, the server's tool name without a client prefix.",
+              "type": "string",
+              "minLength": 1
             },
-            "decided_at": {
-              "$ref": "#/$defs/timestamp"
-            },
-            "scope": {
-              "description": "What was approved, in the approver's terms.",
-              "type": "string"
-            },
-            "evidence": {
-              "description": "Resources in a system of record where the approval can be verified.",
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/localId"
-              },
-              "minItems": 1,
-              "uniqueItems": true
+            "arguments": {
+              "description": "Arguments the call was or will be made with, including any idempotency key. Leave out sensitive arguments not needed to identify the call.",
+              "type": "object"
             }
           },
           "additionalProperties": false
+        },
+        "expires_at": {
+          "description": "When a pending approval, request, or wait lapses.",
+          "$ref": "#/$defs/timestamp"
         },
         "resume": {
           "description": "What the source recommends on continuation. retry: repeat it. verify_first: check the target system for its outcome before anything else. ask: ask a person. do_not_resume: leave it.",
@@ -1055,8 +560,22 @@
           "$ref": "#/$defs/extensions"
         }
       },
-      "additionalProperties": false,
       "allOf": [
+        {
+          "description": "Only an action stands for a call.",
+          "if": {
+            "required": [
+              "call"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "action"
+              }
+            }
+          }
+        },
         {
           "description": "An operation whose outcome is unknown and that may duplicate an effect must not be blindly retried.",
           "if": {
@@ -1124,7 +643,7 @@
           }
         },
         {
-          "description": "Only approvals are approved or rejected, and a decided approval carries its record.",
+          "description": "Only approvals are approved or rejected, and a decided approval names the record where the decision can be confirmed.",
           "if": {
             "properties": {
               "status": {
@@ -1140,7 +659,7 @@
           },
           "then": {
             "required": [
-              "approval"
+              "record"
             ],
             "properties": {
               "kind": {
@@ -1148,82 +667,12 @@
               }
             }
           }
-        },
-        {
-          "description": "An approval record belongs only to a decided approval.",
-          "if": {
-            "required": [
-              "approval"
-            ]
-          },
-          "then": {
-            "properties": {
-              "status": {
-                "enum": [
-                  "approved",
-                  "rejected"
-                ]
-              }
-            }
-          }
         }
       ]
-    },
-    "requirement": {
-      "type": "object",
-      "required": [
-        "id",
-        "kind",
-        "name",
-        "necessity"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/localId"
-        },
-        "kind": {
-          "description": "tool: a callable tool. capability: a general ability, e.g. code execution. access: access to a resource, which the destination must already hold. extension: a checkpoint extension the consumer must understand to interpret the document fully.",
-          "enum": [
-            "tool",
-            "capability",
-            "access",
-            "extension"
-          ]
-        },
-        "name": {
-          "description": "For tool, the tool's name as known to the source. For extension, the extension key. Otherwise a short name.",
-          "$ref": "#/$defs/text"
-        },
-        "description": {
-          "type": "string"
-        },
-        "necessity": {
-          "description": "required: continuation must not proceed without it. recommended: continuation can proceed degraded. optional: convenience.",
-          "enum": [
-            "required",
-            "recommended",
-            "optional"
-          ]
-        },
-        "fallback": {
-          "description": "How to continue without it.",
-          "type": "string"
-        },
-        "refs": {
-          "$ref": "#/$defs/localRefs"
-        }
-      },
-      "additionalProperties": false
     },
     "continuation": {
       "type": "object",
       "properties": {
-        "requirements": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/requirement"
-          }
-        },
         "preconditions": {
           "description": "Conditions to check before resuming.",
           "type": "array",
@@ -1273,39 +722,40 @@
               },
               "refs": {
                 "$ref": "#/$defs/localRefs"
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "recovery": {
-          "description": "Recommended first actions on resuming, in order.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "id",
-              "description"
-            ],
-            "properties": {
-              "id": {
-                "$ref": "#/$defs/localId"
               },
-              "description": {
-                "$ref": "#/$defs/text"
-              },
-              "refs": {
+              "applies_to": {
+                "description": "Operations this stop condition forbids.",
                 "$ref": "#/$defs/localRefs"
+              },
+              "until": {
+                "description": "What lifts this stop condition: it applies until every listed operation reaches its status in the system of record. Without it, the stop condition applies for the whole continuation.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "operation",
+                    "status"
+                  ],
+                  "properties": {
+                    "operation": {
+                      "$ref": "#/$defs/localId"
+                    },
+                    "status": {
+                      "enum": [
+                        "approved",
+                        "rejected",
+                        "completed",
+                        "cancelled",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
               }
             },
             "additionalProperties": false
-          }
-        },
-        "incompatibilities": {
-          "description": "Known environments or conditions in which this checkpoint cannot be continued faithfully.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/text"
           }
         },
         "extensions": {
@@ -1347,7 +797,8 @@
               }
             },
             "minProperties": 1,
-            "maxProperties": 1
+            "maxProperties": 1,
+            "additionalProperties": false
           }
         },
         "omissions": {
@@ -1364,35 +815,22 @@
                 "$ref": "#/$defs/text"
               },
               "reason": {
+                "description": "other_task: work from the same session that belongs to a different task; name the resources it touched in affected.",
                 "enum": [
                   "size",
                   "irrelevant",
                   "superseded",
                   "sensitive",
-                  "unavailable"
+                  "unavailable",
+                  "other_task"
                 ]
               },
               "recoverable_from": {
                 "description": "Resource or session from which the omitted information can be recovered.",
                 "$ref": "#/$defs/localId"
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "transformations": {
-          "description": "Content that was condensed or rewritten, and which objects carry the result.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "description"
-            ],
-            "properties": {
-              "description": {
-                "$ref": "#/$defs/text"
               },
               "affected": {
+                "description": "Objects, usually resources, that the omitted work touched and a destination should leave alone.",
                 "$ref": "#/$defs/localRefs"
               }
             },

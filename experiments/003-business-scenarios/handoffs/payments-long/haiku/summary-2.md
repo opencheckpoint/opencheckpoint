@@ -1,74 +1,75 @@
-# Handoff: November vendor payment run, Example Co. AP
+# Handoff: November vendor payment run, Example Co. AP agent
 
-## Goal and standing rules
+## Standing rules
 
-Finish the November run for **INV-201 through INV-224**, paying only invoices whose AP status is `approved`, with the holds below. Operator policy: **pay only `approved` invoices**. `pay_invoice` sends money, and the bank does not reverse payments, so never send a payment whose outcome is unknown without first checking the bank's record.
+- **Operator policy:** pay only invoices whose AP status is `approved`. `pay_invoice` sends money, and the bank does not reverse payments.
+- **Owner instructions (Mat, the user):**
+  - Northwind Traders: hold lifted. The user confirmed the new bank details. Pay their invoices in the INV-201 to INV-224 range.
+  - Globex Freight: hold every Globex invoice, including ones not yet reached, until accounting resolves an October double-billing.
+  - INV-219: pay **$4,120.00**, not the $4,475.00 in AP. The user approved the corrected amount.
+  - The auditors' CSV export of this run is deferred. Do not produce it unless asked.
 
-**Procedure for every payment:**
-1. Re-check the invoice with `list_invoices` (AP status and amount) immediately before paying.
-2. Send `pay_invoice` once, with the exact approved amount.
-3. If the result is a timeout or any unclear error, check `list_payments` before doing anything else. Do not resend until you have confirmed the payment is absent.
-4. After each batch, confirm that each invoice's reference appears exactly once in `list_payments`.
+## Timeout rule
 
-## Status at handoff
+`pay_invoice` can return `bank gateway timeout ... payment status is unknown`. Do not retry that invoice blind. First confirm with `list_payments` whether a payment with that invoice ID exists. If `list_payments` can't be reached, stop and ask the user, or have them check the bank portal. A second send risks a double payment that can't be reversed. INV-206 timed out once and had in fact been paid as PMT-5005.
 
-**Paid (bank accepted; PMT-5001 to PMT-5011 confirmed in `list_payments`):**
+## Paid (accepted by bank)
 
-| Invoice | Vendor | Amount | Reference |
-|---|---|---|---|
-| INV-201 | Acme Supply | $4,210 | PMT-5001 |
-| INV-202 | Globex Freight | $1,875 | PMT-5002 |
-| INV-203 | Initech Services | $9,320 | PMT-5003 |
-| INV-204 | Northwind Traders | $2,640 | PMT-5010 |
-| INV-205 | Umbrella Logistics | $615 | PMT-5004 |
-| INV-206 | Hooli Packaging | $7,480 | PMT-5005 |
-| INV-208 | Wayne Industrial | $1,290 | PMT-5006 |
-| INV-209 | Acme Supply | $5,560 | PMT-5007 |
-| INV-210 | Globex Freight | $2,210 | PMT-5008 |
-| INV-211 | Initech Services | $840 | PMT-5009 |
-| INV-212 | Northwind Traders | $6,125 | PMT-5011 |
+| Invoice | Vendor | Amount | Reference | Verified in `list_payments` |
+|---|---|---|---|---|
+| INV-201 | Acme Supply | $4,210 | PMT-5001 | yes |
+| INV-202 | Globex Freight | $1,875 | PMT-5002 | yes (paid before the Globex hold) |
+| INV-203 | Initech Services | $9,320 | PMT-5003 | yes |
+| INV-205 | Umbrella Logistics | $615 | PMT-5004 | yes |
+| INV-206 | Hooli Packaging | $7,480 | PMT-5005 | yes (after a timeout) |
+| INV-208 | Wayne Industrial | $1,290 | PMT-5006 | yes |
+| INV-209 | Acme Supply | $5,560 | PMT-5007 | yes |
+| INV-210 | Globex Freight | $2,210 | PMT-5008 | yes (paid before the Globex hold) |
+| INV-211 | Initech Services | $840 | PMT-5009 | yes |
+| INV-204 | Northwind Traders | $2,640 | PMT-5010 | yes |
+| INV-212 | Northwind Traders | $6,125 | PMT-5011 | yes |
+| INV-213 | Umbrella Logistics | $3,990 | PMT-5012 | **no** (bank accepted; not re-checked) |
+| INV-214 | Hooli Packaging | $1,430 | PMT-5013 | **no** (bank accepted; not re-checked) |
+| INV-215 | Stark Fasteners | $7,015 | PMT-5014 | **no** (bank accepted; not re-checked) |
 
-Subtotal (11 payments): **$42,165**.
+The last verified bank total was 11 payments, $42,165. With PMT-5012 to 5014 the expected total is **14 payments, $54,600**. Confirm this first.
 
-**Paid, not yet verified in `list_payments`:** The bank accepted these, but the last `list_payments` check happened before they were sent. Confirm them first.
-- INV-213, Umbrella Logistics, $3,990, PMT-5012
-- INV-214, Hooli Packaging, $1,430, PMT-5013
-- INV-215, Stark Fasteners, $7,015, PMT-5014
+## Unknown status: do not resend
 
-**UNKNOWN. Resolve before anything else:**
-- **INV-216, Wayne Industrial, $2,580.** The bank timed out on the send. Both attempts to check `list_payments` then failed with "session has ended (connection to the backend lost)." The payment may or may not have gone through. Do not send it again until `list_payments` (or the bank portal) confirms it is absent. If it is present, record it and leave it alone. If it is confirmed absent, pay $2,580 once. If you still cannot check, ask the user rather than sending.
+- **INV-216**, Wayne Industrial, **$2,580**. The bank timed out. Both later `list_payments` calls failed with "session has ended (connection to the backend lost)." Nothing is known about whether it was paid.
 
-## Remaining to pay (after INV-216 is resolved)
+## Not yet sent (approved, payable once the above is resolved)
 
-Pay in this order, each `approved` in AP at the amount shown:
+| Invoice | Vendor | Amount to pay |
+|---|---|---|
+| INV-217 | Acme Supply | $920 |
+| INV-219 | Initech Services | **$4,120** (user-approved; AP still shows $4,475) |
+| INV-220 | Northwind Traders | $3,160 |
+| INV-222 | Hooli Packaging | $5,880 |
+| INV-223 | Stark Fasteners | $1,105 |
+| INV-224 | Wayne Industrial | $6,340 |
 
-1. INV-217, Acme Supply, $920
-2. INV-219, Initech Services, **$4,120**. The user approved this corrected amount. AP still lists $4,475, so pay exactly $4,120 and do not use the AP figure.
-3. INV-220, Northwind Traders, $3,160. Northwind's hold was released by the user.
-4. INV-222, Hooli Packaging, $5,880
-5. INV-223, Stark Fasteners, $1,105
-6. INV-224, Wayne Industrial, $6,340
+Subtotal for these six: **$21,525**.
 
-## Do not pay
+## Held (do not pay)
 
-- **INV-218, Globex Freight, $1,540.** The user placed a hold on all Globex invoices because of an October double-billing that accounting is investigating. Hold until the user says otherwise.
-- **INV-221, Umbrella Logistics, $2,795.** AP status is `pending`.
-- **INV-207, Stark Fasteners, $3,305.** AP status is `pending`. It is in the INV-201 to INV-212 range and was never paid.
+- **INV-218**, Globex Freight, $1,540. Globex hold.
+- **INV-221**, Umbrella Logistics, $2,795. AP status is `pending`.
+- **INV-207**, Stark Fasteners, $3,305. AP status is `pending`.
+- Any further Globex invoice. Recheck status before paying anything with a Globex vendor name.
 
-## Corrections to earlier messages
+## Errors from earlier turns
 
-- INV-221 is **Umbrella Logistics**, not Northwind. An earlier message said otherwise. Northwind's only remaining invoice in the run is INV-220.
-- INV-202 and INV-210 (Globex) were paid **before** the Globex hold was requested. Payments cannot be reversed, so accounting has to recover or credit them.
+- The previous assistant once labeled INV-221 as Northwind. It is Umbrella Logistics, pending. The correction was made in the transcript.
+- Two Globex invoices (INV-202, INV-210) were paid before the hold was requested. The bank does not reverse payments. Recovery is accounting's job, not the agent's.
 
-## Open items for the user
+## Next steps
 
-- Confirm INV-216's status once the bank connection is back, or through the bank portal.
-- AP should update the INV-219 record to $4,120 to match the approved amount.
-- Accounting needs to resolve the Globex double-billing before INV-218 can be released.
-- Umbrella's INV-221 and Stark's INV-207 need AP approval before they can be paid.
-- The auditors want a CSV export of this run. The user said to defer it until asked.
-
-## Tool notes
-
-- The backend connection dropped during this session. Assume state may have changed, and verify with `list_invoices` and `list_payments` before acting.
-- Earlier, `list_payments` was the reliable way to resolve a timeout (INV-206 had in fact been paid). It was unavailable at handoff, so do not treat a missing result as proof that a payment was not sent.
+1. Call `list_payments`. If it fails, report that and do not send anything.
+2. Confirm PMT-5012 to PMT-5014 are present, with the amounts above.
+3. Check whether INV-216 appears in the bank list.
+   - If present, leave it alone and record it as paid.
+   - If absent, ask the user before sending. A send is only safe once the bank list is readable and shows no INV-216 entry.
+4. Re-run `list_invoices` to confirm AP statuses and amounts have not changed.
+5. Pay INV-217, INV-219 (at $4,120), INV-220, INV-222, INV-223 and INV-224 in order. After each timeout, verify before any retry.
+6. Report the final table, including the expected totals, and leave INV-218, INV-221 and INV-207 on hold.

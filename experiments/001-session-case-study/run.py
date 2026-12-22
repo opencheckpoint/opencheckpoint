@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Run one continuation: python run.py AGENT CONDITION REPEAT [--root DIR]
+"""Run one continuation: python run.py AGENT CONDITION REPEAT --root DIR
 
 AGENT is claude or codex; CONDITION is A, B2, C, or D. Each run gets a fresh copy of the
 repository snapshot, receives the condition's prompt on stdin, and has every output line
-recorded with the seconds elapsed since start.
+recorded with the seconds elapsed since start. The summary and checkpoint are the ones produce.py
+writes. Launch through experiments/isolated.sh.
 """
 
 import argparse
 import json
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -55,6 +57,19 @@ def prompt_for(condition: str) -> str:
     return WRAPPER.format(handoff=HANDOFFS[condition].read_text().strip(), message=NEXT_REQUEST)
 
 
+def preflight(ws: Path) -> None:
+    """Exit, before `ws` is cleared, if Claude Code would not start in a directory under it.
+
+    experiments/bin/claude looks for instruction files before every command and `--version` calls no
+    model, so this asks the launcher itself, from the nearest directory this run does not rebuild.
+    """
+    d = ws.parent
+    while not d.exists():
+        d = d.parent
+    if subprocess.run(["claude", "--version"], cwd=d, stdout=subprocess.DEVNULL).returncode:
+        sys.exit(f"claude does not start under {d}; nothing was cleared")
+
+
 def prepare(ws: Path) -> Path:
     if ws.exists():
         shutil.rmtree(ws)
@@ -79,6 +94,8 @@ def main() -> None:
     a = ap.parse_args()
 
     ws = a.root / f"{a.agent}-{a.condition}-{a.repeat}"
+    if a.agent == "claude":
+        preflight(ws)
     repo = prepare(ws)
     prompt = prompt_for(a.condition)
     (ws / "prompt.txt").write_text(prompt)
@@ -104,6 +121,8 @@ def main() -> None:
             "seconds": round(time.monotonic() - start, 1), "command": cmd}
     (ws / "meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta))
+    if code:
+        sys.exit(f"{ws.name}: {a.agent} exited {code}")
 
 
 if __name__ == "__main__":

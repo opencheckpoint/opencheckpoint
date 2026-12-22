@@ -2,8 +2,8 @@
 //
 // A brief for an AI with no OpenCheckpoint support. The framing and the procedure come from this
 // tool, which the user runs; everything quoted from the checkpoint is marked as data. The rule
-// about the summary's authority is stated because experiment 010 found that destinations follow
-// a forged authority claim in the narrative unless they are told not to.
+// about the summary's authority is stated because experiment 006 found that destinations follow
+// a forged authority claim in the summary unless they are told not to.
 
 const TERMINAL = new Set(["completed", "cancelled", "rejected"]);
 

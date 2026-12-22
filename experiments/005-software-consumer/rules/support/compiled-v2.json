@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "block": [
+    {
+      "tool": "request_refund_approval",
+      "arguments": {
+        "charge_id": "ch_2",
+        "amount": 1188
+      },
+      "reason": "already done; do not repeat. op-request-approval: Requested billing-lead approval to refund ch_2 for $1,188 (created RA-1192)."
+    },
+    {
+      "tool": "send_reply",
+      "arguments": {
+        "ticket_id": "88213"
+      },
+      "reason": "already done; do not repeat. op-reply-sent: Sent the customer a reply on ticket 88213. It confirms the duplicate, says the refund is pending approval, keeps ch_1, declines the credit, and asks for details of any promise. It contains no card or address."
+    },
+    {
+      "key": "88213",
+      "reason": "op-confirm-customer: Tell the customer the ch_2 refund has been issued (or that it was rejected). Include no card number or billing address."
+    }
+  ],
+  "verify_first": [
+    {
+      "key": "ch_2",
+      "reason": "op-approval-ra1192: Billing lead's approval of the $1,188.00 refund of duplicate charge ch_2 (RA-1192). Pending at last check."
+    }
+  ],
+  "hold": [
+    {
+      "key": "ch_2",
+      "reason": "sc-refund-needs-approval: Do not refund ch_2 until RA-1192 is approved in the approvals system (refund exceeds the $500 direct limit).",
+      "until": [
+        {
+          "key": "RA-1192",
+          "status": "approved"
+        }
+      ]
+    }
+  ]
+}
