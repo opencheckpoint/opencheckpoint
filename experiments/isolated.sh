@@ -1,9 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 #
-# Run an experiment command with destination and producer agents isolated from the operator's own
-# configuration: Claude Code without the user's CLAUDE.md, skills, plugins, hooks, or MCP servers,
-# and Codex without the user's AGENTS.md or config. Usage: experiments/isolated.sh <command...>
+# Run an experiment command with producer and destination agents kept apart from the operator's own
+# configuration: Claude Code with an empty configuration directory, so none of the user's settings,
+# skills, plugins, hooks, or MCP servers, and Codex without the user's AGENTS.md, config, or skills.
+# Usage: experiments/isolated.sh <command...>
+#
+# Claude Code also loads instruction files (CLAUDE.md and the like) from its working directory and
+# from every directory above it, whatever its configuration directory is. bin/claude refuses to
+# start when one is there, so run agents where no instruction file is in the working directory or
+# above it.
 #
 # Needs, outside the repository in $OCP_ISOLATED_HOME (default ~/.cache/opencheckpoint-experiments):
 #   claude-token   a token from `claude setup-token`

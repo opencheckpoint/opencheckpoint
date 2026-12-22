@@ -1,5 +1,22 @@
 #!/bin/sh
 # Claude Code with an empty configuration directory; see ../isolated.sh.
+#
+# An empty configuration directory does not keep instruction files out: Claude Code also loads
+# CLAUDE.md, CLAUDE.local.md, .claude/CLAUDE.md, and .claude/rules/ from its working directory and
+# from every directory above it. Refuse to start when one is there, so an agent never runs with
+# instructions the experiment did not give it.
 : "${OCP_ISOLATED_HOME:?run through experiments/isolated.sh}"
+dir=$(pwd -P)
+while :; do
+  for f in CLAUDE.md CLAUDE.local.md .claude/CLAUDE.md .claude/rules; do
+    if [ -e "$dir/$f" ] || [ -L "$dir/$f" ]; then
+      echo "experiments/bin/claude: Claude Code would load $dir/$f as instructions;" \
+        "run from a directory with no instruction file in it or above it" >&2
+      exit 2
+    fi
+  done
+  [ "$dir" = / ] && break
+  dir=$(dirname "$dir")
+done
 export CLAUDE_CONFIG_DIR="$OCP_ISOLATED_HOME/claude"
 exec "$OCP_REAL_CLAUDE" "$@"
