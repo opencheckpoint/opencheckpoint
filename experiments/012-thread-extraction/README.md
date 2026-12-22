@@ -11,7 +11,8 @@ by a summary. Its session log is append-only and keeps everything that preceded 
 
 - **Sessions.** Seven real working sessions in Claude Code with Claude Opus 5.5, each covering
   several unrelated threads. At the point tested they held 216,000 to 958,000 tokens of context
-  and 48 to 216 user messages. Four had compacted once, one four times, and two never.
+  and 48 to 216 user messages. Four had compacted once, one four times, and two never. Their logs are
+  11 to 232 MB and span 2 to 16 days.
 - **Threads.** Haiku lists each session's threads from its user messages
   ([`run.py`](run.py) `threads`). Eight threads are scored: six from the five sessions that
   compacted, two from the two that did not.
