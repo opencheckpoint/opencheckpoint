@@ -124,8 +124,8 @@ INV-216). The other eight point it at the payment list.
   history). The live runs measure the current destinations. [`replay.json`](replay.json) is the
   committed artifact. Its input, the corpus's call logs, is not in the repository:
   `replay.py replay` reads them from `runs/` in the 003 and 004 directories, which are gitignored,
-  so that step runs only where those logs are. A pipeline run given either `runs/` directory as
-  `--root` would overwrite them.
+  so that step runs only where those logs are. A pipeline `run` refuses a run directory that already
+  exists, so it does not write over them.
 - **Isolation.** The producer and destinations run through [`../isolated.sh`](../isolated.sh):
   Claude Code with an empty configuration directory, authenticated by an OAuth token; Codex with its
   own `CODEX_HOME` and `HOME`, with connected apps, browser, computer use, and plugins disabled.

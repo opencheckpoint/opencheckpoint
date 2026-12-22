@@ -17,7 +17,6 @@ runs in its workspace-write sandbox, which has no network.
 import json
 import random
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -81,19 +80,19 @@ def cmd_sample(n: int) -> None:
 
 
 def workspace(task: dict, dest: Path) -> Path:
-    """A clean single-commit checkout of the task's base commit."""
+    """A clean single-commit checkout of the task's base commit, in a directory this creates."""
+    pipeline.claim(dest)
     name = task["repo"].replace("/", "__")
     cache = CACHE / name
     if not cache.exists():
         CACHE.mkdir(exist_ok=True)
         subprocess.run(["git", "clone", "-q", f"https://github.com/{task['repo']}.git", str(cache)], check=True)
-    shutil.rmtree(dest, ignore_errors=True)
-    dest.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "-C", str(cache), "worktree", "prune"], check=True)
-    subprocess.run(["git", "-C", str(cache), "archive", "--format=tar", f"--prefix={dest.name}/", task["base_commit"]],
-                   check=True, stdout=open(dest.parent / "archive.tar", "wb"))
-    subprocess.run(["tar", "-xf", "archive.tar"], cwd=dest.parent, check=True)
-    (dest.parent / "archive.tar").unlink()
+    # The archive is piped into the directory claimed above, so no file is written outside it.
+    with subprocess.Popen(["git", "-C", str(cache), "archive", "--format=tar", task["base_commit"]], stdout=subprocess.PIPE) as archive:
+        subprocess.run(["tar", "-xf", "-"], cwd=dest, stdin=archive.stdout, check=True)
+    if archive.returncode:
+        sys.exit(f"{dest}: git archive of {task['base_commit']} exited {archive.returncode}")
     git = ["git", "-C", str(dest), "-c", "user.name=snapshot", "-c", "user.email=snapshot@example.com"]
     subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
     subprocess.run([*git, "add", "-A"], check=True)
@@ -135,9 +134,7 @@ def claude(prompt: str, cwd: Path, events: Path, stop_after_calls: int | None = 
 def cmd_source(iid: str) -> None:
     t = tasks()[iid]
     d = HANDOFFS / iid
-    pipeline.preflight("claude", RUNS / iid / "source" / "repo")
-    shutil.rmtree(d, ignore_errors=True)
-    d.mkdir(parents=True)
+    pipeline.claim(d)
     ws = workspace(t, RUNS / iid / "source" / "repo")
     prompt = SOURCE_PROMPT.format(problem=t["problem_statement"])
     # Interrupt halfway through the work, measured by the reference run's tool calls.
@@ -157,7 +154,7 @@ def cmd_source(iid: str) -> None:
 def cmd_reference(iid: str) -> None:
     t = tasks()[iid]
     out = RUNS / iid / "reference"
-    pipeline.preflight("claude", out / "repo")
+    pipeline.claim(out)
     ws = workspace(t, out / "repo")
     meta = claude(SOURCE_PROMPT.format(problem=t["problem_statement"]), ws, out / "events.jsonl")
     (out / "meta.json").write_text(json.dumps({"agent": "claude", "instance_id": iid, "condition": "R", **meta}, indent=2))
@@ -204,9 +201,7 @@ def cmd_run(agent: str, iid: str, cond: str) -> None:
     t = tasks()[iid]
     d = HANDOFFS / iid
     out = RUNS / iid / f"{agent}-{cond}"
-    pipeline.preflight(agent, out)
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
+    pipeline.claim(out)
     ws = out / "repo"
     subprocess.run(["cp", "-cR", str(RUNS / iid / "source" / "repo"), str(ws)], check=True)
     task = CONTINUE_PROMPT.format(problem=t["problem_statement"])

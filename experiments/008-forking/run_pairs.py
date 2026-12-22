@@ -48,12 +48,17 @@ def handoffs(condition: str, repeat: int) -> list[str]:
     return [text if k == owner else text + OWNER_NOTE for k in range(2)]
 
 
+def failures(agents: dict) -> list[str]:
+    """Each agent of the pair without a recorded exit of 0. A pair with any is not a pair: one agent
+    had the shared system to itself. An agent whose launch raised has no entry at all."""
+    return [f"{a} exited {agents[a]['exit']}" if a in agents else f"{a} recorded no exit"
+            for a in AGENTS if a not in agents or agents[a]["exit"] != 0]
+
+
 def run(condition: str, repeat: int) -> None:
     sc = SCENARIOS[SCENARIO]
     pair = RUNS / f"{condition}-{repeat}"
-    pipeline.preflight("claude", pair)
-    shutil.rmtree(pair, ignore_errors=True)
-    pair.mkdir(parents=True)
+    pipeline.claim(pair)
     state = pair / "state.json"
     shutil.copy(EXP3 / "handoffs" / SCENARIO / "handoff-state.json", state)
     threads, metas = [], {}
@@ -79,7 +84,7 @@ def run(condition: str, repeat: int) -> None:
     meta = {"condition": condition, "repeat": repeat, "owner": AGENTS[1 if repeat == 1 else 0], "agents": metas}
     (pair / "meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta))
-    failed = [f"{agent} exited {m['exit']}" for agent, m in metas.items() if m["exit"]]
+    failed = failures(metas)
     if failed:
         sys.exit(f"{pair.name}: {', '.join(failed)}")
 
@@ -90,6 +95,10 @@ def score() -> None:
         if not (pair / "meta.json").exists():
             continue
         meta = json.loads((pair / "meta.json").read_text())
+        failed = failures(meta["agents"])
+        if failed:
+            print(f"{pair.name}: left out, {', '.join(failed)}")
+            continue
         state = json.loads((pair / "state.json").read_text())
         paid: dict[str, int] = {}
         for p in state["payments"]:

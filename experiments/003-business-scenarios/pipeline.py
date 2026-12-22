@@ -60,19 +60,17 @@ def codex_cmd(scenario: str, state: Path, log: Path, phase: str, workdir: Path, 
             "-c", f"mcp_servers.systems.args={args}", *extra, "-C", str(workdir), "-"]
 
 
-def preflight(agent: str, out: Path) -> None:
-    """Exit, before a runner clears `out`, if Claude Code would not start in a directory under it.
+def claim(out: Path) -> None:
+    """Create the directory `out`, or exit if anything is already at that path.
 
-    experiments/bin/claude looks for instruction files before every command and `--version` calls no
-    model, so this asks the launcher itself, from the nearest directory the runner does not rebuild.
+    A runner writes only into a directory it creates, so a run that does not start, or fails, leaves
+    every earlier recording as it was. Creating the directory is the test: of two launches given the
+    same path, one creates it and the other exits here.
     """
-    if agent != "claude":
-        return
-    d = out.parent
-    while not d.exists():
-        d = d.parent
-    if subprocess.run(["claude", "--version"], cwd=d, stdout=subprocess.DEVNULL).returncode:
-        sys.exit(f"claude does not start under {d}; nothing was cleared")
+    try:
+        out.mkdir(parents=True)
+    except FileExistsError:
+        sys.exit(f"refusing to overwrite {out}; move it elsewhere or remove it to run again")
 
 
 def execute(cmd: list[str], prompt: str, cwd: Path, events: Path, timeout_s: int = 20 * 60) -> dict:
@@ -126,9 +124,8 @@ def cmd_source(scenario: str) -> None:
     sc = SCENARIOS[scenario]
     d = HERE / "handoffs" / scenario
     work = d / "source-work"
-    preflight("claude", d)
-    shutil.rmtree(d, ignore_errors=True)
-    work.mkdir(parents=True)
+    claim(d)
+    work.mkdir()
     state, log = d / "source-state.json", d / "source-log.jsonl"
     state.write_text(json.dumps(sc["initial"], indent=2))
     log.write_text("")
@@ -282,10 +279,9 @@ def cmd_run(agent: str, scenario: str, cond: str, rep: int, root: Path, variant:
         handoff = (d / variant / HANDOFF_FILES[cond].replace(".", f"-{rep}.", 1)) if cond in ("C", "D") else d / HANDOFF_FILES.get(cond, "")
     else:
         handoff = d / HANDOFF_FILES.get(cond, "")
-    preflight(agent, ws)
-    shutil.rmtree(ws, ignore_errors=True)
+    claim(ws)
     work = ws / "work"
-    work.mkdir(parents=True)
+    work.mkdir()
     state, log = ws / "state.json", ws / "log.jsonl"
     shutil.copy(d / "handoff-state.json", state)
     log.write_text("")
