@@ -29,3 +29,4 @@ experiments/*/results*.json
 experiments/*/rules/
 experiments/*/replay*.json
 experiments/*/crude/
+experiments/013-restart-or-compact/src-*/

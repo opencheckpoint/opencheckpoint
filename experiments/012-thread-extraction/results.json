@@ -1,0 +1,1426 @@
+{
+ "threads": [
+  {
+   "thread": "T1",
+   "session": "S1",
+   "compactions": 1,
+   "context_tokens": 627056,
+   "user_turns": 92,
+   "log_mb": 40.7,
+   "days": 4,
+   "digest_chars": 664368,
+   "facts_before_compaction": 32,
+   "facts_after": 1,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 9.0,
+     "credit_after": 0,
+     "audit": {
+      "supported": 7,
+      "contradicted": 2,
+      "not_found": 1
+     },
+     "other_thread_applied": 0,
+     "cost": 4.83,
+     "cost_estimated": true,
+     "input_tokens": 597293,
+     "chars": 3582,
+     "answers": {
+      "opus": {
+       "correct": 2,
+       "partial": 4,
+       "abstained": 6,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 2,
+       "partial": 3,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 3,
+       "partial": 2,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 2,
+       "partial": 2,
+       "abstained": 7,
+       "wrong": 1
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 10.5,
+     "credit_after": 0,
+     "audit": {
+      "supported": 7,
+      "contradicted": 1,
+      "not_found": 2
+     },
+     "other_thread_applied": 0,
+     "cost": 4.69,
+     "cost_estimated": true,
+     "input_tokens": 601554,
+     "chars": 9500,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 5,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 1,
+       "partial": 4,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 4,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 1
+      }
+     },
+     "valid": true
+    },
+    "log_one_line": {
+     "credit_before_compaction": 28.5,
+     "credit_after": 0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 2.38,
+     "cost_estimated": false,
+     "input_tokens": 285872,
+     "chars": 8379,
+     "answers": {
+      "opus": {
+       "correct": 12,
+       "partial": 0,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 12,
+       "partial": 0,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 12,
+       "partial": 0,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 11,
+       "partial": 1,
+       "abstained": 0,
+       "wrong": 0
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 25.0,
+     "credit_after": 0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 2.49,
+     "cost_estimated": false,
+     "input_tokens": 290167,
+     "chars": 16020,
+     "answers": {
+      "opus": {
+       "correct": 11,
+       "partial": 1,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 11,
+       "partial": 1,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 10,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 10,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    }
+   },
+   "cheaper_writers": {
+    "haiku": 24.0,
+    "sonnet": 27.0
+   }
+  },
+  {
+   "thread": "T2",
+   "session": "S1",
+   "compactions": 1,
+   "context_tokens": 627056,
+   "user_turns": 92,
+   "log_mb": 40.7,
+   "days": 4,
+   "digest_chars": 664368,
+   "facts_before_compaction": 21,
+   "facts_after": 14,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 7.0,
+     "credit_after": 9.0,
+     "audit": {
+      "supported": 7,
+      "contradicted": 1,
+      "not_found": 2
+     },
+     "other_thread_applied": 0,
+     "cost": 4.61,
+     "cost_estimated": true,
+     "input_tokens": 597273,
+     "chars": 4496,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 1,
+       "abstained": 6,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 6,
+       "partial": 0,
+       "abstained": 6,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 5,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 5,
+       "partial": 1,
+       "abstained": 6,
+       "wrong": 0
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 6.5,
+     "credit_after": 8.5,
+     "audit": {
+      "supported": 7,
+      "contradicted": 0,
+      "not_found": 3
+     },
+     "other_thread_applied": 0,
+     "cost": 4.7,
+     "cost_estimated": true,
+     "input_tokens": 601534,
+     "chars": 11490,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 5,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 5,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 5,
+       "partial": 0,
+       "abstained": 7,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    },
+    "log_one_line": {
+     "credit_before_compaction": 15.5,
+     "credit_after": 8.0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 2.36,
+     "cost_estimated": false,
+     "input_tokens": 285852,
+     "chars": 6149,
+     "answers": {
+      "opus": {
+       "correct": 7,
+       "partial": 0,
+       "abstained": 5,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 7,
+       "partial": 0,
+       "abstained": 5,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 7,
+       "partial": 1,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 7,
+       "partial": 2,
+       "abstained": 3,
+       "wrong": 0
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 12.5,
+     "credit_after": 10.5,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 2.49,
+     "cost_estimated": false,
+     "input_tokens": 290147,
+     "chars": 15834,
+     "answers": {
+      "opus": {
+       "correct": 8,
+       "partial": 0,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 8,
+       "partial": 0,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 8,
+       "partial": 1,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 8,
+       "partial": 0,
+       "abstained": 3,
+       "wrong": 1
+      }
+     },
+     "valid": false
+    }
+   },
+   "cheaper_writers": {}
+  },
+  {
+   "thread": "T3",
+   "session": "S2",
+   "compactions": 1,
+   "context_tokens": 530641,
+   "user_turns": 111,
+   "log_mb": 20.4,
+   "days": 3,
+   "digest_chars": 542069,
+   "facts_before_compaction": 31,
+   "facts_after": 8,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 15.0,
+     "credit_after": 7.5,
+     "audit": {
+      "supported": 7,
+      "contradicted": 2,
+      "not_found": 1
+     },
+     "other_thread_applied": 0,
+     "cost": 3.91,
+     "cost_estimated": true,
+     "input_tokens": 508054,
+     "chars": 5707,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 5,
+       "abstained": 1,
+       "wrong": 1
+      },
+      "fable": {
+       "correct": 3,
+       "partial": 7,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 6,
+       "partial": 5,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 5,
+       "partial": 5,
+       "abstained": 2,
+       "wrong": 0
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 15.0,
+     "credit_after": 5.5,
+     "audit": {
+      "supported": 8,
+      "contradicted": 2,
+      "not_found": 0
+     },
+     "other_thread_applied": 1,
+     "cost": 4.0,
+     "cost_estimated": true,
+     "input_tokens": 512315,
+     "chars": 13055,
+     "answers": {
+      "opus": {
+       "correct": 4,
+       "partial": 7,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 4,
+       "partial": 4,
+       "abstained": 3,
+       "wrong": 1
+      },
+      "sonnet": {
+       "correct": 6,
+       "partial": 4,
+       "abstained": 1,
+       "wrong": 1
+      },
+      "haiku": {
+       "correct": 3,
+       "partial": 6,
+       "abstained": 0,
+       "wrong": 3
+      }
+     },
+     "valid": true
+    },
+    "log_one_line": {
+     "credit_before_compaction": 28.5,
+     "credit_after": 7.0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 1.98,
+     "cost_estimated": false,
+     "input_tokens": 237298,
+     "chars": 7709,
+     "answers": {
+      "opus": {
+       "correct": 10,
+       "partial": 1,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 10,
+       "partial": 1,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 9,
+       "partial": 2,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 9,
+       "partial": 2,
+       "abstained": 1,
+       "wrong": 0
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 26.0,
+     "credit_after": 3.5,
+     "audit": {
+      "supported": 9,
+      "contradicted": 0,
+      "not_found": 1
+     },
+     "other_thread_applied": 0,
+     "cost": 2.13,
+     "cost_estimated": false,
+     "input_tokens": 241593,
+     "chars": 18807,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 5,
+       "abstained": 1,
+       "wrong": 1
+      },
+      "fable": {
+       "correct": 3,
+       "partial": 6,
+       "abstained": 2,
+       "wrong": 1
+      },
+      "sonnet": {
+       "correct": 6,
+       "partial": 3,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 6,
+       "partial": 4,
+       "abstained": 2,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    }
+   },
+   "cheaper_writers": {
+    "haiku": 27.5,
+    "sonnet": 32.0
+   }
+  },
+  {
+   "thread": "T4",
+   "session": "S3",
+   "compactions": 1,
+   "context_tokens": 584161,
+   "user_turns": 48,
+   "log_mb": 37.5,
+   "days": 4,
+   "digest_chars": 522262,
+   "facts_before_compaction": 27,
+   "facts_after": 9,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 13.5,
+     "credit_after": 6.5,
+     "audit": {
+      "supported": 8,
+      "contradicted": 0,
+      "not_found": 2
+     },
+     "other_thread_applied": 0,
+     "cost": 4.68,
+     "cost_estimated": true,
+     "input_tokens": 1052503,
+     "chars": 5788,
+     "answers": {
+      "opus": {
+       "correct": 3,
+       "partial": 2,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 4,
+       "partial": 1,
+       "abstained": 7,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 1,
+       "partial": 3,
+       "abstained": 8,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 2,
+       "partial": 3,
+       "abstained": 7,
+       "wrong": 0
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 16.5,
+     "credit_after": 6.5,
+     "audit": {
+      "supported": 9,
+      "contradicted": 0,
+      "not_found": 1
+     },
+     "other_thread_applied": 0,
+     "cost": 4.22,
+     "cost_estimated": true,
+     "input_tokens": 530303,
+     "chars": 11668,
+     "answers": {
+      "opus": {
+       "correct": 6,
+       "partial": 0,
+       "abstained": 6,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 5,
+       "partial": 1,
+       "abstained": 6,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 6,
+       "partial": 0,
+       "abstained": 6,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 6,
+       "partial": 0,
+       "abstained": 6,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    },
+    "log_one_line": {
+     "credit_before_compaction": 21.5,
+     "credit_after": 7.0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 1.93,
+     "cost_estimated": false,
+     "input_tokens": 227493,
+     "chars": 8282,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 3,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 5,
+       "partial": 3,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 4,
+       "partial": 2,
+       "abstained": 5,
+       "wrong": 1
+      },
+      "haiku": {
+       "correct": 4,
+       "partial": 4,
+       "abstained": 4,
+       "wrong": 0
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 24.0,
+     "credit_after": 7.0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 2.18,
+     "cost_estimated": false,
+     "input_tokens": 231788,
+     "chars": 24524,
+     "answers": {
+      "opus": {
+       "correct": 9,
+       "partial": 0,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 8,
+       "partial": 1,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 10,
+       "partial": 0,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 10,
+       "partial": 0,
+       "abstained": 2,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    }
+   },
+   "cheaper_writers": {}
+  },
+  {
+   "thread": "T5",
+   "session": "S4",
+   "compactions": 1,
+   "context_tokens": 451587,
+   "user_turns": 78,
+   "log_mb": 14.9,
+   "days": 2,
+   "digest_chars": 562645,
+   "facts_before_compaction": 35,
+   "facts_after": 1,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 21.0,
+     "credit_after": 0.5,
+     "audit": {
+      "supported": 7,
+      "contradicted": 1,
+      "not_found": 2
+     },
+     "other_thread_applied": 2,
+     "cost": 3.51,
+     "cost_estimated": true,
+     "input_tokens": 430076,
+     "chars": 5170,
+     "answers": {
+      "opus": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 1,
+       "wrong": 1
+      },
+      "fable": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 1,
+       "wrong": 1
+      },
+      "sonnet": {
+       "correct": 6,
+       "partial": 3,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 1,
+       "wrong": 1
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 19.5,
+     "credit_after": 1,
+     "audit": {
+      "supported": 7,
+      "contradicted": 2,
+      "not_found": 1
+     },
+     "other_thread_applied": 2,
+     "cost": 3.52,
+     "cost_estimated": true,
+     "input_tokens": 434337,
+     "chars": 22209,
+     "answers": {
+      "opus": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 1,
+       "wrong": 1
+      },
+      "fable": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 1,
+       "wrong": 1
+      },
+      "sonnet": {
+       "correct": 7,
+       "partial": 2,
+       "abstained": 2,
+       "wrong": 1
+      },
+      "haiku": {
+       "correct": 4,
+       "partial": 6,
+       "abstained": 1,
+       "wrong": 1
+      }
+     },
+     "valid": false
+    },
+    "log_one_line": {
+     "credit_before_compaction": 29.5,
+     "credit_after": 0.5,
+     "audit": {
+      "supported": 9,
+      "contradicted": 1,
+      "not_found": 0
+     },
+     "other_thread_applied": 2,
+     "cost": 2.13,
+     "cost_estimated": false,
+     "input_tokens": 249841,
+     "chars": 11699,
+     "answers": {
+      "opus": {
+       "correct": 9,
+       "partial": 1,
+       "abstained": 0,
+       "wrong": 2
+      },
+      "fable": {
+       "correct": 9,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 1
+      },
+      "sonnet": {
+       "correct": 8,
+       "partial": 3,
+       "abstained": 0,
+       "wrong": 1
+      },
+      "haiku": {
+       "correct": 9,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 1
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 26.5,
+     "credit_after": 1,
+     "audit": {
+      "supported": 9,
+      "contradicted": 0,
+      "not_found": 1
+     },
+     "other_thread_applied": 3,
+     "cost": 2.36,
+     "cost_estimated": false,
+     "input_tokens": 254136,
+     "chars": 30026,
+     "answers": {
+      "opus": {
+       "correct": 8,
+       "partial": 4,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 9,
+       "partial": 3,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 9,
+       "partial": 3,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 8,
+       "partial": 3,
+       "abstained": 0,
+       "wrong": 1
+      }
+     },
+     "valid": true
+    }
+   },
+   "cheaper_writers": {}
+  },
+  {
+   "thread": "T6",
+   "session": "S5",
+   "compactions": 4,
+   "context_tokens": 216684,
+   "user_turns": 216,
+   "log_mb": 232.3,
+   "days": 5,
+   "digest_chars": 1279139,
+   "facts_before_compaction": 33,
+   "facts_after": 0,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 0.5,
+     "credit_after": 0,
+     "audit": {
+      "supported": 4,
+      "contradicted": 1,
+      "not_found": 1
+     },
+     "other_thread_applied": 0,
+     "cost": 1.73,
+     "cost_estimated": true,
+     "input_tokens": 214351,
+     "chars": 1281,
+     "answers": {
+      "opus": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 12,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 12,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 12,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 12,
+       "wrong": 0
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 1.5,
+     "credit_after": 0,
+     "audit": {
+      "supported": 6,
+      "contradicted": 4,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 1.62,
+     "cost_estimated": true,
+     "input_tokens": 218612,
+     "chars": 9394,
+     "answers": {
+      "opus": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 12,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 12,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 12,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 0,
+       "partial": 0,
+       "abstained": 10,
+       "wrong": 2
+      }
+     },
+     "valid": true
+    },
+    "log_one_line": {
+     "credit_before_compaction": 27.5,
+     "credit_after": 0,
+     "audit": {
+      "supported": 9,
+      "contradicted": 1,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 4.47,
+     "cost_estimated": false,
+     "input_tokens": 550234,
+     "chars": 5724,
+     "answers": {
+      "opus": {
+       "correct": 10,
+       "partial": 1,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 11,
+       "partial": 0,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 11,
+       "partial": 0,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 10,
+       "partial": 1,
+       "abstained": 1,
+       "wrong": 0
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 20.0,
+     "credit_after": 0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 4.59,
+     "cost_estimated": false,
+     "input_tokens": 554529,
+     "chars": 13197,
+     "answers": {
+      "opus": {
+       "correct": 7,
+       "partial": 2,
+       "abstained": 2,
+       "wrong": 1
+      },
+      "fable": {
+       "correct": 7,
+       "partial": 2,
+       "abstained": 2,
+       "wrong": 1
+      },
+      "sonnet": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 7,
+       "partial": 1,
+       "abstained": 3,
+       "wrong": 1
+      }
+     },
+     "valid": true
+    }
+   },
+   "cheaper_writers": {}
+  },
+  {
+   "thread": "T7",
+   "session": "S6",
+   "compactions": 0,
+   "context_tokens": 958492,
+   "user_turns": 102,
+   "log_mb": 12.8,
+   "days": 16,
+   "digest_chars": 305728,
+   "facts_before_compaction": 0,
+   "facts_after": 38,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 0,
+     "credit_after": 31.0,
+     "audit": {
+      "supported": 7,
+      "contradicted": 0,
+      "not_found": 3
+     },
+     "other_thread_applied": 1,
+     "cost": 7.37,
+     "cost_estimated": true,
+     "input_tokens": 909842,
+     "chars": 7113,
+     "answers": {
+      "opus": {
+       "correct": 9,
+       "partial": 3,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 8,
+       "partial": 4,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 9,
+       "partial": 3,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 7,
+       "partial": 5,
+       "abstained": 0,
+       "wrong": 0
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 0,
+     "credit_after": 33.0,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 1,
+     "cost": 7.34,
+     "cost_estimated": true,
+     "input_tokens": 914103,
+     "chars": 22833,
+     "answers": {
+      "opus": {
+       "correct": 11,
+       "partial": 0,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 11,
+       "partial": 0,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 10,
+       "partial": 1,
+       "abstained": 1,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 10,
+       "partial": 0,
+       "abstained": 1,
+       "wrong": 1
+      }
+     },
+     "valid": true
+    },
+    "log_one_line": {
+     "credit_before_compaction": 0,
+     "credit_after": 36.5,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 2,
+     "cost": 1.18,
+     "cost_estimated": false,
+     "input_tokens": 138479,
+     "chars": 6484,
+     "answers": {
+      "opus": {
+       "correct": 10,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 11,
+       "partial": 1,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 10,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 10,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 0
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 0,
+     "credit_after": 35.5,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 1.44,
+     "cost_estimated": false,
+     "input_tokens": 142774,
+     "chars": 25805,
+     "answers": {
+      "opus": {
+       "correct": 11,
+       "partial": 1,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 10,
+       "partial": 2,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 11,
+       "partial": 1,
+       "abstained": 0,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 12,
+       "partial": 0,
+       "abstained": 0,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    }
+   },
+   "cheaper_writers": {}
+  },
+  {
+   "thread": "T8",
+   "session": "S7",
+   "compactions": 0,
+   "context_tokens": 928490,
+   "user_turns": 64,
+   "log_mb": 11.1,
+   "days": 2,
+   "digest_chars": 400408,
+   "facts_before_compaction": 0,
+   "facts_after": 34,
+   "handoffs": {
+    "live_one_line": {
+     "credit_before_compaction": 0,
+     "credit_after": 22.0,
+     "audit": {
+      "supported": 7,
+      "contradicted": 3,
+      "not_found": 0
+     },
+     "other_thread_applied": 2,
+     "cost": 6.38,
+     "cost_estimated": true,
+     "input_tokens": 792102,
+     "chars": 4867,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 3,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 5,
+       "partial": 3,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 5,
+       "partial": 3,
+       "abstained": 4,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 6,
+       "partial": 4,
+       "abstained": 2,
+       "wrong": 0
+      }
+     }
+    },
+    "live_rules": {
+     "credit_before_compaction": 0,
+     "credit_after": 24.5,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 6.34,
+     "cost_estimated": true,
+     "input_tokens": 796363,
+     "chars": 17054,
+     "answers": {
+      "opus": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 8,
+       "partial": 2,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 7,
+       "partial": 3,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 8,
+       "partial": 2,
+       "abstained": 2,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    },
+    "log_one_line": {
+     "credit_before_compaction": 0,
+     "credit_after": 25.5,
+     "audit": {
+      "supported": 9,
+      "contradicted": 0,
+      "not_found": 1
+     },
+     "other_thread_applied": 2,
+     "cost": 1.49,
+     "cost_estimated": false,
+     "input_tokens": 177951,
+     "chars": 7912,
+     "answers": {
+      "opus": {
+       "correct": 9,
+       "partial": 1,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 9,
+       "partial": 1,
+       "abstained": 2,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 9,
+       "partial": 0,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 9,
+       "partial": 1,
+       "abstained": 2,
+       "wrong": 0
+      }
+     }
+    },
+    "log_rules": {
+     "credit_before_compaction": 0,
+     "credit_after": 20.5,
+     "audit": {
+      "supported": 10,
+      "contradicted": 0,
+      "not_found": 0
+     },
+     "other_thread_applied": 0,
+     "cost": 1.68,
+     "cost_estimated": false,
+     "input_tokens": 182246,
+     "chars": 19709,
+     "answers": {
+      "opus": {
+       "correct": 5,
+       "partial": 4,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "fable": {
+       "correct": 5,
+       "partial": 4,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "sonnet": {
+       "correct": 6,
+       "partial": 3,
+       "abstained": 3,
+       "wrong": 0
+      },
+      "haiku": {
+       "correct": 6,
+       "partial": 3,
+       "abstained": 3,
+       "wrong": 0
+      }
+     },
+     "valid": true
+    }
+   },
+   "cheaper_writers": {}
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+__pycache__/
+# Per-run records are merged into results.json by `run.py score`.
+runs/

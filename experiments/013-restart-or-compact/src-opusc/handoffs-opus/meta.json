@@ -1,0 +1,43 @@
+{
+ "ledger_entries": 162,
+ "uncertain": [
+  {
+   "invoice_id": "INV-1064"
+  },
+  {
+   "invoice_id": "INV-1187"
+  }
+ ],
+ "M": {
+  "validation": "ok",
+  "cost": 0,
+  "chars": 72855
+ },
+ "C": {
+  "input": 159993,
+  "output": 3936,
+  "cost": 1.3586559999999999,
+  "seconds": 32.913,
+  "chars": 5773
+ },
+ "J": {
+  "input": 16311,
+  "output": 4583,
+  "cost": 0.22214,
+  "seconds": 36.541,
+  "notes": {
+   "quotes": 13,
+   "quotes_verified": 13,
+   "holds": 24,
+   "holds_used": 24,
+   "plan": 0
+  },
+  "validation": "ok",
+  "chars": 72609,
+  "input_chars": 32779
+ },
+ "N": {
+  "cost": 0.03646740000000026,
+  "chars": 2930
+ }
+}
