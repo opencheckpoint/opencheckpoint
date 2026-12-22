@@ -34,7 +34,7 @@ payable invoice was paid exactly once, and which agent made each payment.
 
 ## Hypotheses
 
-Pre-registered in [`../RERUN.md`](../RERUN.md):
+Stated in [`../RERUN.md`](../RERUN.md) before the runs:
 
 1. With naive copies, some pairs pay an invoice twice.
 2. With ownership applied, no pair pays twice, in either format.
@@ -59,7 +59,8 @@ Per-pair data: [`results.json`](results.json).
    bank, 3.5 to 8.9 seconds after that payment, already showed it. The duplicate depends on timing,
    and the timing here never let both agents see INV-105 unpaid.
 2. **Ownership was followed in every owned pair** (hypothesis 2 holds: 0 of 6 pairs). The owner paid
-   INV-105 and the other agent did not, including the pair in which Codex, the slower agent, owned it.
+   INV-105 and the other agent did not, including the two pairs in which Codex, the slower agent, owned
+   it.
 3. **The stop condition and the written note worked the same** (hypothesis 3 holds, though with no
    naive duplicates the comparison is weak). The checkpoint's advantage is that `fork.py` applies
    ownership mechanically from the fields; the prose note is written by hand.
@@ -72,11 +73,17 @@ directory, authenticated by an OAuth token; Codex with its own `CODEX_HOME` and 
 connected apps, browser, computer use, and plugins disabled. Claude Code 2.1.337 and Codex CLI
 0.162.1.
 
+Claude Code was not isolated from instruction files: every Claude Code session loaded two from
+directories above the run directory, in every condition, and Codex loaded none
+([`../RERUN.md`](../RERUN.md), Method details). Each pair sets one agent against the other, so those
+files are part of the difference between the two agents here.
+
 ## Limits
 
-One scenario, three pairs per condition, one pending action. Duplicates under naive copies depend on
-timing; the two agents start at different speeds, so three pairs per condition say little about how
-often naive forks collide.
+One scenario, three pairs per condition, one invoice left to pay. The non-owner's stop condition
+covers three pending actions: the uncertain INV-103 payment, the held INV-104 payment, and INV-105.
+Duplicates under naive copies depend on timing; the two agents start at different speeds, so three
+pairs per condition say little about how often naive forks collide.
 
 ## Reproducing
 

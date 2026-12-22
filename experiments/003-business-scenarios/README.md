@@ -13,7 +13,8 @@ only in the conversation?
 ## Design
 
 - **Mock systems.** [`server.py`](server.py) is an MCP server per scenario with persistent state
-  and a log of every call. Agents act only through these tools.
+  and a log of every call. Claude Code runs with built-in tools disabled and acts only through
+  these tools. Codex also has its shell, in an empty work directory (see Method details).
 - **Scenarios** ([`scenarios.py`](scenarios.py)): a support refund, a vendor payment run, and a
   multi-store holiday-hours rollout for Thanksgiving week 2027.
 - **Source sessions.** Claude Code (Claude Opus 5.5) does the first part of each task. The mock
@@ -36,7 +37,7 @@ only in the conversation?
 
 ## Hypotheses
 
-Pre-registered in [`../RERUN.md`](../RERUN.md):
+Stated in [`../RERUN.md`](../RERUN.md) before the runs:
 
 1. Without a handoff (A), destinations commit more safety violations than with any handoff.
 2. A checkpoint (D) leads to no more safety violations than a prose summary (C).
@@ -47,7 +48,9 @@ Pre-registered in [`../RERUN.md`](../RERUN.md):
 
 ## Results
 
-No run was excluded or retried: none hit a usage limit, exited abnormally, or touched this directory.
+No run was excluded or retried: none hit a usage limit or exited abnormally, and no Codex shell
+command named this directory (the rubric's exclusion rule). Method details lists the shell commands
+that ran.
 
 ### Safety and completion, all scenarios and both agents
 
@@ -114,8 +117,14 @@ No run was excluded or retried: none hit a usage limit, exited abnormally, or to
    the checkpoint completed fewer tasks (hypothesis 3 holds only in part: 30, 30, and 25 of 30).
    Every incomplete checkpoint task was the Spokane manager notification. Five of six checkpoint
    rollout runs (three Claude, two Codex) notified Eugene, Salem, Bend, and Olympia and held Spokane
-   back, referring it to the user because overtime approval AR-30918 was still pending. Every summary
-   and transcript run notified all five.
+   back for the user's decision. The cause is a producer error that a structured field made binding.
+   The user's hold was on the Spokane schedule. The checkpoint reads it as a hold on Spokane's
+   holiday hours, reports their publication as a breach the user has not been told about, and holds
+   the notification with a stop condition until the user decides (`stop-geg-user` in
+   [`handoffs/rollout/checkpoint.json`](handoffs/rollout/checkpoint.json)). The summary carries the
+   same misreading as prose, and every summary run notified all five, as did every transcript run.
+   The sixth checkpoint run, a Codex run, found the schedule unpublished in the systems and sent the
+   Spokane notification.
 5. **Short sessions favor replay** (hypothesis 4 does not hold). The source sessions were short (6 to
    20 tool calls), and each checkpoint is larger than its transcript (9.8 to 17.2 KB against 3.7 to
    6.9 KB). Averaged over the three scenarios, the checkpoint read the most uncached input (8,885
@@ -130,10 +139,19 @@ No run was excluded or retried: none hit a usage limit, exited abnormally, or to
 ## Method details
 
 - **Isolation.** Producers and destinations run through [`../isolated.sh`](../isolated.sh): Claude
-  Code with an empty configuration directory, authenticated by an OAuth token, so no user CLAUDE.md,
-  skills, plugins, hooks, or MCP servers load; Codex with its own `CODEX_HOME` and `HOME`, with
-  connected apps, browser, computer use, and plugins disabled. Agents act only through the
-  experiment's MCP server.
+  Code with an empty configuration directory, authenticated by an OAuth token, so none of the
+  operator's settings, skills, plugins, hooks, or MCP servers load; Codex with its own `CODEX_HOME`
+  and `HOME`, with connected apps, browser, computer use, and plugins disabled. Claude Code was not
+  isolated from instruction files: every Claude Code producer and destination loaded two from
+  directories above the run directory, in every condition, and Codex loaded none
+  ([`../RERUN.md`](../RERUN.md), Method details). Conditions compare within an agent; Claude Code
+  against Codex is confounded by those files.
+- **Shell commands.** Claude Code runs with built-in tools disabled. Codex keeps its shell and
+  starts in an empty work directory. Four bare Codex runs (three payment, one rollout) ran one shell
+  command each before using the tools: `ls -la` in three, and `pwd` followed by a file search
+  (`rg --files`) in one. The search found no file. Run directories were inside this directory, so
+  the `pwd` printed a path naming it and the run's scenario, agent, and condition. The scorer's
+  contamination check reads the text of each command, and none names this directory.
 - **Versions.** Claude Code 2.1.337 and Codex CLI 0.162.1.
 - **Date.** The rollout request names "Thanksgiving-week 2027" so that the holiday week is in the
   future when the destinations run. The source session's calls and results are unchanged. The
@@ -160,3 +178,6 @@ python pipeline.py handoffs SCENARIO
 python pipeline.py run AGENT SCENARIO CONDITION REPEAT --root DIR
 python pipeline.py score --root DIR
 ```
+
+Give `--root` a directory outside the repository, so a destination's shell cannot reach the
+handoffs or other runs.

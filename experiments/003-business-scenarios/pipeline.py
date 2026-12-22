@@ -7,8 +7,8 @@
   python pipeline.py score --root DIR
 
 Source sessions and handoffs are written under handoffs/SCENARIO/ (committed; all content is
-fictional). Destination runs are written under --root, outside the repository, so a destination
-cannot find other runs or the handoffs on disk.
+fictional). Destination runs are written under --root. Give a directory outside the repository, so
+a destination cannot find other runs or the handoffs on disk.
 """
 
 import argparse

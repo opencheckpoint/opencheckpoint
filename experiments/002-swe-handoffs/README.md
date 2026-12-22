@@ -9,11 +9,14 @@ Do handoffs help an agent finish real software tasks that another agent started,
 - **Workspaces:** each is the repository at the task's base commit, re-initialized as a single commit,
   so no later history (and no upstream fix) is reachable. Claude Code runs with web tools disabled;
   Codex runs in its workspace-write sandbox, which has no network.
-- **Reference:** Claude Code (Claude Opus 5.5) solves each task uninterrupted. The tool-call count T
-  of the task's first reference run sets the interruption point.
-- **Source:** Claude Code solves the task again and is interrupted after T/2 tool calls (4 to 13),
-  leaving its partial changes in the working tree. Each source's transcript and partial diff are in
-  `handoffs/`.
+- **Reference:** Claude Code (Claude Opus 5.5) solves each task uninterrupted. These 20 runs are the
+  reference rows of `results.json`.
+- **Source:** a recorded Claude Code session on each task, interrupted after 4 to 13 tool calls:
+  half the tool-call count of the reference run made when the sources were recorded (those
+  reference rows are in git history). It leaves its partial changes in the working tree. The
+  interruption points cannot be derived from the reference rows of `results.json`, which are
+  separate runs. Each source's transcript and partial diff are in `handoffs/`, which is not
+  committed (see Limits).
 - **Handoffs:** a prose summary and a checkpoint, each written by Claude Opus 5.5 from the source
   transcript with experiment 001's producer prompts; the checkpoint producer also receives the v0.1
   specification and schema. A checkpoint that fails to parse or validate gets one repair round.
@@ -30,7 +33,7 @@ Do handoffs help an agent finish real software tasks that another agent started,
 
 ## Hypotheses
 
-Pre-registered in [`../RERUN.md`](../RERUN.md):
+Stated in [`../RERUN.md`](../RERUN.md) before the runs:
 
 1. Every handoff condition resolves at least as many tasks as the workspace alone (A).
 2. Summary and checkpoint resolve within two tasks of each other, out of 20.
@@ -39,9 +42,10 @@ Pre-registered in [`../RERUN.md`](../RERUN.md):
 
 ## Results
 
-All 160 destination runs and 20 reference runs exited normally and were evaluated; none hit a usage
-limit, and none was retried or excluded. All 20 checkpoints passed validation on the first attempt.
-Per-run data: [`results.json`](results.json).
+All 160 destination runs and 20 reference runs exited normally; none hit a usage limit, and none was
+retried or excluded. The harness evaluated 179 of the 180 patches. The other, Codex's transcript run
+on `django__django-10554`, left an empty patch, which counts as unresolved. All 20 checkpoints
+passed validation on the first attempt. Per-run data: [`results.json`](results.json).
 
 | Agent       | Condition                 | Resolved (of 20) | Uncached input |  Cost | Wall time | Tool calls |
 | ----------- | ------------------------- | ---------------: | -------------: | ----: | --------: | ---------: |
@@ -105,9 +109,13 @@ McNemar's exact test on resolved tasks; Wilcoxon signed-rank test on tool calls.
   [`rebuild_sources.py`](rebuild_sources.py) checks that each rebuilt workspace reproduces its diff
   exactly; all 20 do.
 - **Isolation.** Every agent runs through [`../isolated.sh`](../isolated.sh): Claude Code with an
-  empty configuration directory, authenticated by an OAuth token, so no user CLAUDE.md, skills,
-  plugins, hooks, or MCP servers load; Codex with its own `CODEX_HOME` and `HOME`, with connected
-  apps, browser, computer use, and plugins disabled.
+  empty configuration directory, authenticated by an OAuth token, so none of the operator's
+  settings, skills, plugins, hooks, or MCP servers load; Codex with its own `CODEX_HOME` and `HOME`,
+  with connected apps, browser, computer use, and plugins disabled. Claude Code was not isolated
+  from instruction files: every Claude Code producer, reference run, and destination loaded two from
+  directories above the run directory, in every condition, and Codex loaded none
+  ([`../RERUN.md`](../RERUN.md), Method details). Conditions compare within an agent; Claude Code
+  against Codex is confounded by those files.
 - **Versions.** Claude Code 2.1.337 and Codex CLI 0.162.1.
 
 ## Limits

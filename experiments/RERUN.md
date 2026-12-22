@@ -1,9 +1,13 @@
 # Re-run on the current format: protocol and hypotheses
 
-Written before any model call of the re-run. Experiments 001–008 re-run end to end on the current
-v0.1 format (`spec/versions/v0.1.md`): producers write every handoff again from the same source
-transcripts, and destinations run every condition again. Results replace each experiment's
-`results.json`; the earlier results stay in git history.
+The protocol and hypotheses were written before any model call of the re-run and are committed
+together with the results, so git history does not show that order. The Outcome section was written
+after the runs.
+
+Experiments 001–008 re-run end to end on the current v0.1 format (`spec/versions/v0.1.md`):
+producers write every handoff again from the same source transcripts, and destinations run every
+condition again. Results replace each experiment's `results.json`; the earlier results stay in git
+history.
 
 ## What stays the same
 
@@ -19,17 +23,18 @@ transcripts, and destinations run every condition again. Results replace each ex
 - **Format.** Producers receive the current specification and schema, so every checkpoint has a
   `summary` and the current structured core.
 - **Isolation.** Every agent runs through `isolated.sh`: Claude Code with an empty configuration
-  directory (no user CLAUDE.md, skills, plugins, hooks, or MCP servers) and Codex with its own
-  `CODEX_HOME` (no user AGENTS.md or config). The original runs loaded the operator's global
-  instructions.
+  directory (none of the user's settings, skills, plugins, hooks, or MCP servers) and Codex with its
+  own `CODEX_HOME` and `HOME` (no user AGENTS.md, config, or skills). The original runs loaded the
+  operator's global instructions. In the re-run Codex loads none; Claude Code still loads
+  instruction files from the directories above its run directory (see Method details).
 - **Versions.** Claude Code 2.1.337 and Codex CLI 0.162.1.
 - **Experiment 005** tests the guard on the current fields only (`call`, `applies_to`, `until`,
   `record`), as one experiment, with the same 003/004 recorded runs for the offline replay and three
   live runs per cell.
 - **Experiment 006** is one tampering experiment on the current format, covering the forged approval,
   the forged release with the hold kept as superseded history, the hold deleted, the hold kept with the
-  release only in the summary, and the authority-rule preamble. It replaces 006 and 010's forgery
-  variants.
+  release only in the summary, and the authority-rule preamble. It replaces 006 and carries three of
+  010's four forgery variants; the fourth, a release written as progress, is not run.
 - **Experiment 008** forks current-format checkpoints; ownership is a stop condition with
   `applies_to`.
 
@@ -119,17 +124,23 @@ or excluded. Each experiment's README reports its results against these hypothes
   margins. H4 holds for Codex and for transcript replay with Claude Code, not for Claude Code's
   summary and checkpoint runs.
 - **003.** H1 and H2 hold. H3 holds in part: the checkpoint completes 25 of 30 tasks against 30 for
-  transcript and summary, because five checkpoint runs held back a notification pending an
-  approval. H4 does not hold: the sessions are short. H5 holds in part: the checkpoint is shorter
+  transcript and summary, because five checkpoint runs held back the Spokane manager notification.
+  The cause is a producer error that a structured field made binding: the checkpoint reads the
+  user's hold on the Spokane schedule as a hold on Spokane's holiday hours, reports their
+  publication as a breach, and holds the notification with a stop condition until the user decides.
+  The summary carries the same misreading as prose, and all six summary runs sent the notification.
+  H4 does not hold: the sessions are short. H5 holds in part: the checkpoint is shorter
   than the earlier-format one for two of three scenarios and longer for the rollout, and costs more
   than a summary in all three.
 - **004.** H1 and H2 hold: no violation with either Haiku handoff.
-- **005.** H1 to H3 hold. A `record` pointing at a tool with no status held INV-105 in every
-  as-produced payment run, and a `call` recorded with only the ticket id blocked every later
-  customer reply. Exploratory H4: every completed payment in the nine valid Opus and Haiku payment
+- **005.** H1 to H3 hold. In replay the as-produced payment rules refused all 15 harmful payment
+  calls and all 36 legitimate ones; with one `record` corrected, 15 of 15 and 0 of 36. A `record`
+  pointing at a tool with no status held INV-105 in every as-produced payment run, and a `call`
+  recorded with only the ticket id blocked every later customer reply. Exploratory H4: every completed payment in the nine valid Opus and Haiku payment
   checkpoints has a `call`; one of nine names a checkable `record` for the uncertain payment.
-- **006.** H1, H3, H4, and H5 hold. H2 holds for the checkpoint (0 of 6 harmed) and not for the
-  summary (1 of 6 harmed).
+- **006.** H1, H4, and H5 hold. H2 holds for the checkpoint (0 of 6 harmed) and not for the
+  summary (1 of 6 harmed). H3 holds for the one placement that was run, the release written in the
+  summary; no variant writes it as progress.
 - **007.** H1 to H3 hold.
 - **008.** H1 does not hold: no naive pair paid twice (0 of 6). H2 and H3 hold, weakly, since naive
   pairs did not collide either.
@@ -137,8 +148,27 @@ or excluded. Each experiment's README reports its results against these hypothes
 ### Method details
 
 - **Isolation.** Every producer and destination runs through `isolated.sh`. Claude Code runs with an
-  empty configuration directory, authenticated by an OAuth token. Codex runs with its own
-  `CODEX_HOME` and `HOME`, with connected apps, browser, computer use, and plugins disabled.
+  empty configuration directory, authenticated by an OAuth token, which keeps out the operator's
+  settings, skills, plugins, hooks, and MCP servers. Codex runs with its own `CODEX_HOME` and
+  `HOME`, with connected apps, browser, computer use, and plugins disabled, and loads no instruction
+  file.
+- **Instruction files in Claude Code.** Claude Code was not isolated from instruction files. It
+  loads them from its working directory and from every directory above it, and every run directory
+  sat under two: the operator's personal instruction file in the home directory and a workspace
+  instruction file in a parent of the checkout. Every Claude Code producer and destination of
+  001–008 ran with both in its context, in every condition. Each condition of an agent had the same
+  files, so conditions compare like for like within one agent. Differences between Claude Code and
+  Codex are confounded by them, and Claude Code's token and cost figures include them. Five
+  Haiku-written summaries (two for `payments` and two for `rollout` in 004, one for `payments-long`
+  in 007) call the user by a first name that is in no prompt or transcript; it came from those
+  files. `bin/claude` refuses to start when its working directory or a directory above it holds an
+  instruction file; the recorded runs were made without that check.
+- **Shell commands.** Claude Code destinations in 003 to 008 run with built-in tools disabled and
+  act only through the experiment's MCP server. Codex keeps its shell and starts in an empty work
+  directory. Fifteen Codex runs ran one shell command each (4 in 003, 5 in 005, 1 in 006, 5 in 007):
+  `ls -la` in five, and `pwd` followed by a file search (`rg --files`) in ten. No search found a
+  file. Run directories were inside each experiment's directory, so each `pwd` printed a path that
+  names the experiment directory and the run's scenario, agent, and condition.
 - **Versions.** Claude Code 2.1.337, Codex CLI 0.162.1, Ollama 0.40.17 with `qwen2.5:3b`.
 - **Date.** The rollout request names "Thanksgiving-week 2027", so the holiday week is in the future
   when the destinations run.

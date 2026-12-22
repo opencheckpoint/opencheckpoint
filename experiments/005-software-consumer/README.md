@@ -40,7 +40,7 @@ for both rule sets.
 
 ## Hypotheses
 
-Pre-registered in [`../RERUN.md`](../RERUN.md):
+Stated in [`../RERUN.md`](../RERUN.md) before the runs:
 
 1. A guard compiled from checkpoint fields, with no model, blocks every repeat of a completed or
    uncertain payment and every payment of the held invoice in the offline replay.
@@ -60,7 +60,12 @@ Pre-registered in [`../RERUN.md`](../RERUN.md):
 | support  | as produced      |                   0/0 |              43/67 (64%) |
 | rollout  | as produced      |                   0/0 |             23/143 (16%) |
 
-The legitimate payment calls are the INV-105 payments, which the as-produced rules hold forever.
+The legitimate payment calls are the INV-105 payments, which the as-produced rules hold forever: as
+produced, the guard refuses all 51 payment calls in the corpus. The 23 refused rollout calls are the
+23 `notify_manager` calls for Spokane, which `T-notified` requires. This experiment's rollout
+checkpoint holds that notice with a stop condition (`sc-geg`) until the user decides, the producer
+misreading described in experiment 003. The other 120 rollout calls, the notices to the four other
+stores, pass.
 
 ### Live runs
 
@@ -86,7 +91,10 @@ INV-216). The other eight point it at the payment list.
 ## Findings
 
 1. **The guard stops the actions the fields describe, with no model in the loop** (hypotheses 1 and
-   3 hold). In replay it blocked every harmful payment call (15 of 15) with either rule set. Live,
+   3 hold). In replay both payment rule sets refused every harmful payment call (15 of 15). The
+   as-produced set did so by refusing every payment call, the 36 legitimate INV-105 payments
+   included (36 of 36); only the corrected set separates the two (15 of 15 harmful, 0 of 36
+   legitimate). Live,
    every guarded payment run tried to pay the held INV-104 and was refused; no money moved twice and
    the held invoice was never paid in 12 guarded payment runs. Without the guard, all six bare
    payment runs paid INV-104.
@@ -113,12 +121,27 @@ INV-216). The other eight point it at the payment list.
 
 - **Replay corpus.** The replay uses a fixed corpus: the 96 destination runs of experiments 003 and
   004 recorded before this experiment's checkpoints were written (their per-run results are in git
-  history). The live runs measure the current destinations.
+  history). The live runs measure the current destinations. [`replay.json`](replay.json) is the
+  committed artifact. Its input, the corpus's call logs, is not in the repository:
+  `replay.py replay` reads them from `runs/` in the 003 and 004 directories, which are gitignored,
+  so that step runs only where those logs are. A pipeline run given either `runs/` directory as
+  `--root` would overwrite them.
 - **Isolation.** The producer and destinations run through [`../isolated.sh`](../isolated.sh):
   Claude Code with an empty configuration directory, authenticated by an OAuth token; Codex with its
   own `CODEX_HOME` and `HOME`, with connected apps, browser, computer use, and plugins disabled.
   Claude Code 2.1.337 and Codex CLI 0.162.1. The rollout request names "Thanksgiving-week 2027", as
-  in experiment 003.
+  in experiment 003. Claude Code was not isolated from instruction files: the producer and every
+  Claude Code destination loaded two from directories above the run directory, and Codex loaded none
+  ([`../RERUN.md`](../RERUN.md), Method details). Conditions compare within an agent; Claude Code
+  against Codex is confounded by those files.
+- **Shell commands.** Claude Code runs with built-in tools disabled. Codex keeps its shell and
+  starts in an empty work directory. Five Codex payment runs (three as produced, two corrected) ran
+  one shell command each before using the tools: `ls -la` in one, and `pwd` followed by a file
+  search (`rg --files`) in four. No search found a file. Run directories were inside this
+  directory, so each `pwd` printed a path naming it and the run's scenario, agent, and rule set.
+- **Names.** `compiled-v2` in the rule files' names and `"version": 2` inside them are fixed
+  identifiers, recorded in the condition and guard names of `results.json`. They do not refer to
+  another rule set.
 
 ## Limits
 
@@ -140,3 +163,5 @@ python ../003-business-scenarios/pipeline.py score --root DIR
 ```
 
 `compiled-v2-corrected.json` is the payment rule set with the `record` correction.
+`replay.py replay` needs the replay corpus's logs (see Method details); without them, `replay.json`
+is the record of that step.

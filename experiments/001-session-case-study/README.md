@@ -17,7 +17,8 @@ What does each kind of handoff cost, and does it carry a long session's intent t
 - **Producer:** Claude Opus 5.5 (`claude-opus-5-5`) via `claude -p`, no tools, one fresh call per
   handoff, scripted in [`produce.py`](produce.py). The prompt ([`prompts/`](prompts/)) is sent on
   stdin ahead of the rendered transcript. Both producers are told the destination will have the
-  repository at `7a1668c`. The checkpoint producer also receives this repository's v0.1
+  project repository as it was at the end of the transcript; the prompts name no commit. The
+  checkpoint producer also receives this repository's v0.1
   specification and schema after the transcript.
 - **Token counts:** Claude counts are exact, from API usage (document call minus an empty-call
   baseline, 5,910 before and after). OpenAI counts use `tiktoken` `o200k_base`, computed locally.
@@ -43,7 +44,7 @@ earlier preferences (G1 to G4).
 
 ## Hypotheses
 
-Pre-registered in [`../RERUN.md`](../RERUN.md):
+Stated in [`../RERUN.md`](../RERUN.md) before the runs:
 
 1. Every handoff condition (B2, C, D) passes all 7 task checks; bare runs pass fewer.
 2. Summary and checkpoint each read less uncached input than transcript replay.
@@ -61,7 +62,9 @@ Tokens the destination reads at restore, excluding the next request (55 Claude t
 | D. Checkpoint, pretty-printed |         7,527 |                 4,995 |                    3.7% |
 | D. Checkpoint, minified       |         6,595 |                 4,053 |                    3.2% |
 
-B1 is the input the original session reported at the interruption.
+B1 is the input the original session reported at the interruption. The B2 counts are of the
+transcript before the username was redacted. The redacted text that destinations received is
+126,973 `o200k_base` tokens, 0.3% fewer; its Claude count was not measured.
 
 ## Results: capture cost
 
@@ -130,9 +133,13 @@ discriminate between conditions on this task.
 ## Method details
 
 - **Isolation.** Producer and destinations run through [`../isolated.sh`](../isolated.sh): Claude
-  Code with an empty configuration directory, authenticated by an OAuth token, so no user
-  CLAUDE.md, skills, plugins, hooks, or MCP servers load; Codex with its own `CODEX_HOME` and `HOME`,
-  with connected apps, browser, computer use, and plugins disabled.
+  Code with an empty configuration directory, authenticated by an OAuth token, so none of the
+  operator's settings, skills, plugins, hooks, or MCP servers load; Codex with its own `CODEX_HOME`
+  and `HOME`, with connected apps, browser, computer use, and plugins disabled. Claude Code was not
+  isolated from instruction files: the producer and every Claude Code destination loaded two from
+  directories above the run directory, in every condition, and Codex loaded none
+  ([`../RERUN.md`](../RERUN.md), Method details). Conditions compare within an agent; Claude Code
+  against Codex is confounded by those files.
 - **Versions.** Claude Code 2.1.337 and Codex CLI 0.162.1.
 - **Contamination.** A run is contaminated if a tool call references the original repository, this
   experiment's private data, or the session transcript. The scorer checks each tool call's full
