@@ -21,14 +21,12 @@
   show raw: set text(font: "DejaVu Sans Mono", size: 9pt)
   show raw.where(block: true): block.with(fill: luma(246), inset: 8pt, radius: 2pt, width: 100%)
 
-  set heading(numbering: (..nums) => {
-    let n = nums.pos()
-    if n.len() == 1 { numbering("1.", ..n) } else { numbering("1.1", ..n) }
-  })
+  // A section's number carries no full stop, so a reference reads "Section 6"; the level-1 heading adds its own.
+  set heading(numbering: "1.1")
   show heading.where(level: 1): it => {
     set text(size: 12pt, weight: "bold")
     v(1.8em, weak: true)
-    block(below: 0.8em, it)
+    block(below: 0.8em, if it.numbering == none { it } else [#counter(heading).display("1.")#h(0.3em)#it.body])
   }
   show heading.where(level: 2): it => {
     set text(size: 11pt, weight: "bold", style: "italic")
