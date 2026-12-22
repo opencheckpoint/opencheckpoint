@@ -9,6 +9,7 @@ counts and scores only: no session id, topic, fact, question, or handoff text.
 """
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -24,8 +25,11 @@ def credit(grade: dict, ids) -> float:
 
 def export() -> None:
     threads, sessions = [], {}
+    inventory = json.loads((PRIVATE / "inventory.json").read_text())
     for prefix, n in json.loads((PRIVATE / "threads.json").read_text()):
         d = next((PRIVATE / "s").glob(prefix + "*"))
+        log = next(r for r in inventory if d.name.startswith(r["id"]))
+        days = (date.fromisoformat(log["last"]) - date.fromisoformat(log["first"])).days + 1
         facts = json.loads((d / "facts.json").read_text())
         key = [f for f in json.loads((d / f"t{n}.key.json").read_text())["facts"] if f["verified"]]
         before = [i for i, f in enumerate(key, 1) if f["before_compaction"]]
@@ -33,7 +37,7 @@ def export() -> None:
         audit = json.loads((d / f"t{n}.audit.json").read_text())["claims"]
         row = {"thread": f"T{len(threads) + 1}", "session": sessions.setdefault(d.name, f"S{len(sessions) + 1}"),
                "compactions": len(facts["compaction_lines"]), "context_tokens": facts["final_context"], "user_turns": facts["user_turns"],
-               "digest_chars": facts["digest_chars"], "facts_before_compaction": len(before), "facts_after": len(after), "handoffs": {}}
+               "log_mb": log["mb"], "days": days, "digest_chars": facts["digest_chars"], "facts_before_compaction": len(before), "facts_after": len(after), "handoffs": {}}
         for name in NAMES:
             g = json.loads((d / f"t{n}.{name}.grade.json").read_text())
             m = json.loads((d / f"t{n}.{name}.meta.json").read_text())
@@ -67,7 +71,7 @@ def tables() -> None:
     for t in threads:
         cells = "  ".join(f"{pct(h['credit_before_compaction'], t['facts_before_compaction']):>4}|{pct(h['credit_after'], t['facts_after']):>4}"
                           for h in (t["handoffs"][n] for n in NAMES))
-        print(f"  {t['thread']} {t['session']} compactions {t['compactions']}  context {t['context_tokens'] // 1000}K  "
+        print(f"  {t['thread']} {t['session']} compactions {t['compactions']}  context {t['context_tokens'] // 1000}K  log {t['log_mb']} MB over {t['days']} days  "
               f"facts {t['facts_before_compaction']}+{t['facts_after']}  {cells}")
     groups = {"compacted, before": lambda t: (t["compactions"] > 0, "credit_before_compaction", "facts_before_compaction"),
               "compacted, after": lambda t: (t["compactions"] > 0, "credit_after", "facts_after"),

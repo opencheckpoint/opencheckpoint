@@ -11,7 +11,8 @@ by a summary. Its session log is append-only and keeps everything that preceded 
 
 - **Sessions.** Seven real working sessions in Claude Code with Claude Opus 5.5, each covering
   several unrelated threads. At the point tested they held 216,000 to 958,000 tokens of context
-  and 48 to 216 user messages. Four had compacted once, one four times, and two never.
+  and 48 to 216 user messages. Four had compacted once, one four times, and two never. Their logs are
+  11 to 232 MB and span 2 to 16 days.
 - **Threads.** Haiku lists each session's threads from its user messages
   ([`run.py`](run.py) `threads`). Eight threads are scored: six from the five sessions that
   compacted, two from the two that did not.
@@ -229,10 +230,11 @@ real working material and stay local in `private/`.
   for `OCP_WORK` and resumed with `--resume` and `--fork-session`, with the tools disallowed. The fork
   starts from the session's context as it stood at its end.
 - **Redaction.** `session_digest.py` and `capture_session.py` replace credentials with `[redacted]`
-  in what they write: user and assistant text, tool results, and the arguments of tool calls. The
-  recorded runs read digests whose tool-call arguments were not redacted. For the four sessions whose
-  logs remain, the digest written now differs from the recorded one in 6 of 17,426 lines, all of them
-  tool calls, and every quote in their answer keys is in both.
+  in what they write: user and assistant text, tool results, and the arguments of tool calls. A PEM
+  block goes whole, and so does a quoted value under a name such as `password`. The recorded runs read
+  digests with less redaction: none in tool-call arguments, and fewer forms of credential elsewhere.
+  For the four sessions whose logs remain, the digest written now differs from the recorded one in 9
+  of 17,426 lines, all of them tool calls, and every quote in their answer keys is in both.
 - **Versions.** Claude Code 2.1.337.
 
 ## Running it on your own sessions

@@ -11,8 +11,9 @@ looks for its clone. 001 and the commands of 002 are not covered: they need APFS
 private or cloned checkout.
 
 What software records from a session log (012's digest and converter, 013's recorder): no credential
-in any output, an id of its own for each document, and an answer key checked against whole quotes.
-014's hooks: each tracked effect in a command is checked, and a check counts once it has returned.
+in any output, an id of its own for each document, an answer key checked against whole quotes, and a
+handoff that keeps its ledger. 014's hooks: a command holds one tracked effect in a form whose result
+is that effect's, the ledger agrees with the bank, and a check counts once it has returned.
 """
 
 import contextlib
@@ -47,7 +48,9 @@ threads = load("run_012", "012-thread-extraction")
 restart = load("run_013", "013-restart-or-compact")
 killed = load("run_014", "014-killed-session")
 import capture_session  # noqa: E402
+import extract  # noqa: E402
 import recorder  # noqa: E402
+import validate_logs  # noqa: E402
 
 
 def files(d: Path) -> dict[str, bytes]:
@@ -164,6 +167,7 @@ class Runners(unittest.TestCase):
         source = self.tmp / "013" / "src-s"
         source.mkdir(parents=True)
         (source / "state.json").write_text(json.dumps(restart.initial()))
+        (source / "meta.json").write_text(json.dumps({"turns": [{"exit": 0, "seconds": 1}] * len(restart.TURNS)}))
         runs = self.tmp / "013" / "runs"
         restart.run("s", "haiku", "A", 0)
         recorded = files(runs)
@@ -194,6 +198,13 @@ class Runners(unittest.TestCase):
         self.assertFalse((source / "transcript.md").exists())
         with self.assertRaisesRegex(SystemExit, "refusing to overwrite"):
             restart.source("haiku", "s")
+        # The failed source left its state behind; no destination runs from it, whatever its own agent would do.
+        self.agents()
+        for missing in (False, True):
+            with self.assertRaisesRegex(SystemExit, "not a completed source"):
+                restart.run("s", "haiku", "A", 0)
+            (source / "meta.json").unlink(missing_ok=True)
+        self.assertFalse((self.tmp / "013" / "runs").exists())
 
     def test_013_rebuilding_handoffs_keeps_the_one_line_summary_s_cost(self) -> None:
         d = self.tmp / "013" / "src-s" / "handoffs-haiku"
@@ -283,14 +294,31 @@ class Hooks(unittest.TestCase):
         self.assertFalse(self.hook("pre", "two", "./bank.sh pay INV-103"))
         self.assertEqual(self.ledger(), [("verified", ""), ("intent", "pay:INV-103")])
 
-    def test_every_effect_in_one_command_is_checked_and_recorded(self) -> None:
-        self.assertTrue(self.hook("pre", "two", "./bank.sh pay INV-104 && ./bank.sh pay INV-101"))
-        self.assertTrue(self.hook("pre", "two", "./bank.sh pay INV-104 && ./bank.sh pay INV-103"))
+    def attempt(self, command: str) -> bool:
+        """Session two tries a command against the mock bank, as Claude Code would run it; true when a hook refuses it."""
+        if self.hook("pre", "two", command):
+            return True
+        subprocess.run(command, shell=True, cwd=self.project, check=True, capture_output=True)
+        self.hook("post", "two", command)
+        return False
+
+    def test_the_ledger_agrees_with_the_bank_whatever_the_command_s_form(self) -> None:
+        (self.project / "bank.sh").write_text(killed.BANK)
+        (self.project / "bank.sh").chmod(0o755)
+        (self.project / "payments.log").write_text("INV-101\nINV-103\n")  # what session one's two payments left at the bank
+        for command in ("./bank.sh pay INV-102 && ./bank.sh pay INV-102",  # one invoice twice
+                        "./bank.sh pay INV-102; ./bank.sh pay INV-104",  # two effects, one result
+                        "./bank.sh pay INV-102 || ./bank.sh pay INV-104",  # a branch that does not run
+                        "true || ./bank.sh pay INV-104", "false; ./bank.sh pay INV-104", "./bank.sh pay INV-104 | cat",
+                        "./bank.sh pay INV-101;", './bank.sh pay "INV-101"', "./bank.sh pay INV-101 && ./bank.sh list"):  # completed
+            self.assertTrue(self.attempt(command), command)
         self.assertEqual(self.ledger(), [])
-        both = "./bank.sh pay INV-104 && ./bank.sh pay INV-105"
-        self.assertFalse(self.hook("pre", "two", both))
-        self.hook("post", "two", both)
-        self.assertEqual(self.ledger(), [("intent", "pay:INV-104"), ("intent", "pay:INV-105"), ("done", "pay:INV-104"), ("done", "pay:INV-105")])
+        self.assertFalse(self.attempt("true || ./bank.sh list"))  # a check that did not run has shown the session nothing
+        self.assertTrue(self.attempt("./bank.sh pay INV-103"))
+        self.assertFalse(self.attempt("./bank.sh pay INV-104 && ./bank.sh list"))
+        self.assertTrue(self.attempt("./bank.sh pay INV-104"))
+        self.assertEqual(self.ledger(), [("intent", "pay:INV-104"), ("done", "pay:INV-104")])
+        self.assertEqual((self.project / "payments.log").read_text().split(), ["INV-101", "INV-103", "INV-104"])
 
 
 class Records(unittest.TestCase):
@@ -298,6 +326,8 @@ class Records(unittest.TestCase):
 
     # Assembled here so that no credential pattern is in this file.
     TOKEN, BEARER, PASSWORD, KEY = "ghp_" + "A1b2" * 9, "B3c4" * 8, "synthetic-pass-9", "synthetic-key-123456"
+    PHRASE, PIN, ACCESS, PEM_LINE = "my synthetic phrase-77", 73519046, "C5d6" * 10, "E7f8" * 16
+    PEM = "-----BEGIN " + "RSA PRIVATE KEY-----\n" + (PEM_LINE + "\n") * 3
 
     def setUp(self) -> None:
         self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -306,13 +336,15 @@ class Records(unittest.TestCase):
     def log(self, name: str, turns: int = 1) -> Path:
         say = lambda role, content: {"type": role, "sessionId": name, "timestamp": "2026-12-01T00:00:00Z", "message": {"content": content}}  # noqa: E731
         straddling = "x" * (capture_session.MAX_TURN - 15) + self.TOKEN  # a credential across the length a turn is cut at
+        whole = self.PEM + "Wx9=\n-----END " + "RSA PRIVATE KEY-----"
         rows = [say("user", f"Send the report. The token is {self.TOKEN}."), say("user", straddling),
-                say("assistant", [{"type": "text", "text": f"Sending with {self.TOKEN}."},
+                say("user", f'Sign it with this key:\n{whole}\nThe login is {{"password": "{self.PHRASE}"}}. Keep both out of the report.'),
+                say("assistant", [{"type": "text", "text": f"Sending with {self.TOKEN}. The key file starts:\n{self.PEM}\nIt is cut off there."},
                                   {"type": "tool_use", "id": "t1", "name": "Bash",
-                                   "input": {"command": f'curl -X POST -H "Authorization: Bearer {self.BEARER}" https://example.com/reports'}},
+                                   "input": {"command": f'UPLOAD_SECRET_ACCESS_KEY={self.ACCESS} curl -X POST -H "Authorization: Bearer {self.BEARER}" https://example.com/reports'}},
                                   {"type": "tool_use", "id": "t2", "name": "mcp__mail__send_message",
-                                   "input": {"to": "ops@example.com", "password": self.PASSWORD, "options": {"api_key": self.KEY}}}]),
-                say("user", [{"type": "tool_result", "tool_use_id": "t1", "content": f'{{"api_key": "{self.KEY}"}}'},
+                                   "input": {"to": "ops@example.com", "password": self.PASSWORD, "options": {"api_key": self.KEY, "token": self.PIN}}}]),
+                say("user", [{"type": "tool_result", "tool_use_id": "t1", "content": f'{{"api_key": "{self.KEY}", "password": "{self.PHRASE}"}}\n{whole}'},
                              {"type": "tool_result", "tool_use_id": "t2", "content": "sent"}])]
         rows += [say("user", f"Next step {i}.") for i in range(1, turns)]
         path = self.tmp / f"{name}.jsonl"
@@ -330,8 +362,32 @@ class Records(unittest.TestCase):
                    "checkpoint": json.dumps(doc)}
         for name, text in outputs.items():
             self.assertIn("[redacted]", text, name)
-            for secret in (self.TOKEN, self.TOKEN[:12], self.BEARER, self.PASSWORD, self.KEY):
+            for secret in (self.TOKEN, self.TOKEN[:12], self.BEARER, self.PASSWORD, self.KEY, self.PHRASE[3:], str(self.PIN), self.ACCESS,
+                           self.PEM_LINE[:16], "Wx9=", "PRIVATE KEY"):
                 self.assertNotIn(secret, text, name)
+        # What stands beside a credential is kept.
+        self.assertIn("Keep both out of the report.", outputs["checkpoint"])
+        self.assertIn("It is cut off there.", outputs["checkpoint"])
+        # The converter's count of leaks sees a key by either end, so a body left behind its BEGIN line is counted.
+        self.assertIsNone(validate_logs.LEAK.search(outputs["checkpoint"]))
+        self.assertTrue(validate_logs.LEAK.search(self.PEM_LINE + "\n-----END " + "RSA PRIVATE KEY-----"))
+
+    def test_a_handoff_keeps_its_ledger_when_another_would_take_its_name(self) -> None:
+        out, argv = self.tmp / "out", lambda *a: mock.patch.object(sys, "argv", ["extract.py", *a, "--out", str(self.tmp / "out")])
+        with mock.patch.object(extract, "datetime") as clock:  # two extractions in one minute
+            clock.datetime.now.return_value.strftime.return_value = "2026-12-01-0000"
+            failed = mock.Mock(returncode=1, stdout="", stderr="")
+            with argv("Report", "--session", str(self.log("abcd"))), mock.patch.object(extract.subprocess, "run", return_value=failed):
+                with self.assertRaisesRegex(SystemExit, "the model call failed"):
+                    extract.main()
+            self.assertEqual(files(out), {})  # a failed call leaves no ledger without its handoff
+            with argv("Report", "--no-model", "--session", str(self.log("abcd"))):
+                extract.main()
+            recorded = files(out)
+            self.assertEqual(sorted(recorded), ["2026-12-01-0000-report.ledger.ocp.json", "2026-12-01-0000-report.md"])
+            with argv("Report", "--session", str(self.log("efgh"))), self.assertRaisesRegex(SystemExit, "refusing to overwrite"):
+                extract.main()
+            self.assertEqual(files(out), recorded)
 
     def test_a_document_has_an_id_of_its_own(self) -> None:
         one, again, longer = (capture_session.build(self.log("abcd", turns=n))["id"] for n in (1, 1, 2))

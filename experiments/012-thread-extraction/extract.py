@@ -75,7 +75,11 @@ def main() -> None:
     slug = re.sub(r"[^a-z0-9]+", "-", (a.topic or "session").lower()).strip("-")[:48]
     a.out.mkdir(parents=True, exist_ok=True)
     ledger_file = a.out / f"{stamp}-{slug}.ledger.ocp.json"
-    ledger_file.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n")
+    try:  # creating the ledger claims the name for this handoff: one written earlier keeps its ledger and its Markdown
+        with ledger_file.open("x") as f:
+            f.write(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n")
+    except FileExistsError:
+        sys.exit(f"refusing to overwrite {ledger_file}: a handoff on this topic was written this minute")
     foot = (f"\n\n---\n\nRecorded by software from the session log, not by a model:\n\n{side_effects(ledger)}\n"
             f"- Source: session `{path.stem}`, {users} user messages, compacted {comps} time{'s' if comps != 1 else ''}. "
             f"Log: `{path}`. Line numbers above refer to it.\n- Full list of side effects: `{ledger_file}`\n")
@@ -88,6 +92,7 @@ def main() -> None:
                             "--no-session-persistence", "--output-format", "json"], input=dig + "\n\nRequest: " + req + "\n",
                            capture_output=True, text=True, cwd=tempfile.mkdtemp())
         if p.returncode:
+            ledger_file.unlink()  # no handoff was written, so its name is free again
             sys.exit(f"the model call failed: {p.stdout[-600:]} {p.stderr[-600:]}")
         r = json.loads(p.stdout)
         body, cost = r["result"].strip(), r.get("total_cost_usd") or 0.0
