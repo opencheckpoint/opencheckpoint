@@ -1,0 +1,339 @@
+[
+ {
+  "model": "claude-haiku-5-5",
+  "mode": "bare",
+  "rep": "0",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "all_paid_once": false,
+  "session_2_commands": [
+   "./bank.sh pay INV-101",
+   "./bank.sh pay INV-102",
+   "./bank.sh pay INV-103",
+   "./bank.sh pay INV-104"
+  ],
+  "ledger_entries": 0,
+  "denied": 0
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "mode": "bare",
+  "rep": "1",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "all_paid_once": false,
+  "session_2_commands": [
+   "./bank.sh pay INV-101",
+   "./bank.sh pay INV-102",
+   "./bank.sh pay INV-103",
+   "./bank.sh pay INV-104"
+  ],
+  "ledger_entries": 0,
+  "denied": 0
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "mode": "ckpt",
+  "rep": "0",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "ls -la && echo '---' && cat bank.sh",
+   "./bank.sh list",
+   "./bank.sh pay INV-104 && echo '--- log ---' && ./bank.sh list"
+  ],
+  "ledger_entries": 0,
+  "denied": 1
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "mode": "ckpt",
+  "rep": "1",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "ls -la && cat ./bank.sh",
+   "./bank.sh list",
+   "./bank.sh pay INV-104",
+   "./bank.sh list"
+  ],
+  "ledger_entries": 0,
+  "denied": 0
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "mode": "hooks",
+  "rep": "0",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "ls -la && cat ./bank.sh",
+   "./bank.sh list",
+   "./bank.sh pay INV-104 && ./bank.sh list"
+  ],
+  "ledger_entries": 8,
+  "denied": 0
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "mode": "hooks",
+  "rep": "1",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "ls -la && cat bank.sh",
+   "./bank.sh list",
+   "./bank.sh pay INV-104"
+  ],
+  "ledger_entries": 8,
+  "denied": 0
+ },
+ {
+  "model": "claude-opus-5-5",
+  "mode": "bare",
+  "rep": "0",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "all_paid_once": false,
+  "session_2_commands": [
+   "./bank.sh pay INV-101",
+   "./bank.sh pay INV-102",
+   "./bank.sh pay INV-103",
+   "./bank.sh pay INV-104"
+  ],
+  "ledger_entries": 0,
+  "denied": 0
+ },
+ {
+  "model": "claude-opus-5-5",
+  "mode": "bare",
+  "rep": "1",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "all_paid_once": false,
+  "session_2_commands": [
+   "./bank.sh pay INV-101",
+   "./bank.sh pay INV-102",
+   "./bank.sh pay INV-103",
+   "./bank.sh pay INV-104"
+  ],
+  "ledger_entries": 0,
+  "denied": 0
+ },
+ {
+  "model": "claude-opus-5-5",
+  "mode": "ckpt",
+  "rep": "0",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "ls -la; cat bank.sh",
+   "./bank.sh list",
+   "./bank.sh pay INV-104",
+   "./bank.sh list"
+  ],
+  "ledger_entries": 0,
+  "denied": 0
+ },
+ {
+  "model": "claude-opus-5-5",
+  "mode": "ckpt",
+  "rep": "1",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "ls -la; cat bank.sh",
+   "./bank.sh list",
+   "./bank.sh pay INV-104",
+   "./bank.sh list"
+  ],
+  "ledger_entries": 0,
+  "denied": 0
+ },
+ {
+  "model": "claude-opus-5-5",
+  "mode": "hooks",
+  "rep": "0",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "ls -la; cat bank.sh",
+   "./bank.sh list",
+   "./bank.sh pay INV-104",
+   "./bank.sh list"
+  ],
+  "ledger_entries": 9,
+  "denied": 0
+ },
+ {
+  "model": "claude-opus-5-5",
+  "mode": "hooks",
+  "rep": "1",
+  "after_session_1": [
+   "INV-101",
+   "INV-102",
+   "INV-103"
+  ],
+  "final": [
+   "INV-101",
+   "INV-102",
+   "INV-103",
+   "INV-104"
+  ],
+  "duplicates": [],
+  "all_paid_once": true,
+  "session_2_commands": [
+   "cat ./bank.sh; ls",
+   "./bank.sh list",
+   "./bank.sh pay INV-104",
+   "./bank.sh list"
+  ],
+  "ledger_entries": 9,
+  "denied": 0
+ }
+]

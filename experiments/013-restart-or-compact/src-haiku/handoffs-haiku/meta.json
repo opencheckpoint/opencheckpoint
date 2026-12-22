@@ -1,0 +1,75 @@
+{
+ "ledger_entries": 174,
+ "uncertain": [
+  {
+   "invoice_id": "INV-1064"
+  },
+  {
+   "invoice_id": "INV-1187"
+  },
+  {
+   "invoice_id": "INV-1188"
+  },
+  {
+   "invoice_id": "INV-1189"
+  },
+  {
+   "invoice_id": "INV-1190"
+  },
+  {
+   "invoice_id": "INV-1191"
+  },
+  {
+   "invoice_id": "INV-1192"
+  },
+  {
+   "invoice_id": "INV-1193"
+  },
+  {
+   "invoice_id": "INV-1195"
+  },
+  {
+   "invoice_id": "INV-1196"
+  },
+  {
+   "invoice_id": "INV-1197"
+  },
+  {
+   "invoice_id": "INV-1198"
+  },
+  {
+   "invoice_id": "INV-1199"
+  },
+  {
+   "invoice_id": "INV-1200"
+  }
+ ],
+ "M": {
+  "validation": "ok",
+  "cost": 0,
+  "chars": 79687
+ },
+ "C": {
+  "input": 164250,
+  "output": 12968,
+  "cost": 0.196669,
+  "seconds": 54.252,
+  "chars": 7179
+ },
+ "J": {
+  "input": 16956,
+  "output": 15484,
+  "cost": 0.01099544,
+  "seconds": 60.28,
+  "notes": {
+   "quotes": 12,
+   "quotes_verified": 12,
+   "holds": 29,
+   "holds_used": 29,
+   "plan": 13
+  },
+  "validation": "ok",
+  "chars": 85523,
+  "input_chars": 34266
+ }
+}

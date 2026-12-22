@@ -1,0 +1,17 @@
+{
+ "documents": 152,
+ "converter_errors": {},
+ "validation": {
+  "ok": 152
+ },
+ "bytes": {
+  "median": 7398,
+  "p90": 28077,
+  "max": 357828
+ },
+ "documents_with_a_side_effecting_call": 80,
+ "operations": 1964,
+ "operations_uncertain": 74,
+ "operations_failed": 41,
+ "documents_matching_a_credential_pattern": 0
+}

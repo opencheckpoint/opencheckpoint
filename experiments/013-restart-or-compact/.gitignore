@@ -1,0 +1,10 @@
+__pycache__/
+# Raw CLI output and local configuration; contain machine-specific paths and environment details.
+runs/
+src-*/events-*.jsonl
+src-*/mcp.json
+src-*/stderr.txt
+src-*/session.txt
+src-*/state.json.lock
+src-*/naive-log.jsonl
+src-*/handoffs-*/naive-mcp.json

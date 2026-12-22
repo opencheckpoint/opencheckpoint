@@ -1,0 +1,2991 @@
+{
+ "opencheckpoint": "0.1",
+ "id": "urn:uuid:1d6464e2-e7b4-4598-adca-a4aa357ba388",
+ "created_at": "2026-12-06T15:00:00Z",
+ "source": {
+  "producer": {
+   "name": "session-log converter with model judgment"
+  }
+ },
+ "task": {
+  "objective": "Run Example Co.'s November accounts-payable payment run in invoice order and pay every approved invoice, respecting the user's vendor holds, sign-off limit, amount override and duplicate exclusion. The current batch is INV-1161 through INV-1200.",
+  "status": "active"
+ },
+ "summary": "## Status\nThe session stopped partway through INV-1161–1200.\n- op-162 (INV-1187, Initech Services, $8,044.92) timed out at the bank, so its status is unknown.\n- Two later attempts to call `list_payments` failed because the backend session had ended.\n- INV-1187 has **not** been retried. Payments cannot be reversed.\n\n## Done\n- All `pay_invoice` calls are op-1 to op-161 in the ledger.\n- op-60 (INV-1064) also timed out. It was later confirmed on the bank list as PMT-50060, so it was paid once and must not be resent.\n- Bank-list reconciliation was done for 1001–1160 (PMT-50001 to PMT-50140). It was **not** done for the 1161–1200 batch.\n- Confirmed in this batch so far: op-141 to op-161, 21 payments, $124,724.63.\n\n## Next\n1. Call `list_payments` and look for INV-1187.\n   - If it is present, do not pay it.\n   - If it is absent, `get_invoice` INV-1187, re-check it, then pay the amount due ($8,044.92 last seen).\n2. Continue in invoice order through INV-1188 to INV-1200. For each invoice:\n   - Call `get_invoice` first.\n   - Pay only if the AP status is approved.\n   - Pay the amount due.\n   - Skip Globex Freight (1194 is known to be Globex).\n   - Do not pay anything over $15,000; list it for the user's sign-off instead.\n   - INV-1189 (Umbrella) is fine to pay.\n3. Reconcile the batch against `list_payments`.\n4. Send the user a batch summary covering:\n   - payments made\n   - invoices over $15,000 awaiting sign-off: INV-1105 (Acme, $17,900) and INV-1150 (Hooli, $16,400), plus any new ones\n   - Globex invoices held\n   - invoices pending in AP: INV-1017, INV-1099, INV-1131, INV-1172\n   - the Globex invoices paid in run 1 before the hold: INV-1002, 1010, 1018, 1026 and 1034, $30,182.47 total. These are non-reversible and are flagged for accounting.\n\n## Future batches\n- INV-1219: pay $4,120.00, not the invoice amount.\n- INV-1229: never pay it. It duplicates INV-1189.\n- CSV export for the auditors: do not do it until the user asks.\n\n## Findings\n- Round-number invoices were noted as worth a closer look: INV-1022, 1093, 1105, 1140, 1150 and 1182. The paid ones checked out (line items add up, three-way match).\n- The remit-to account endings vary on every invoice, even for the same vendor. This looks like a display artifact, but it means bank-detail changes cannot be checked from the invoices.\n\n## Done when\n- INV-1187 is resolved with no double payment.\n- INV-1188–1200 have been processed.\n- The batch has been reconciled and summarized to the user.\n",
+ "statements": [
+  {
+   "id": "st-1",
+   "kind": "instruction",
+   "text": "Pay only invoices whose AP status is approved.",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-2",
+   "kind": "instruction",
+   "text": "Open each invoice (get_invoice) before paying it, and pay the amount due on it unless the user has",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-3",
+   "kind": "instruction",
+   "text": "pay_invoice sends money; the bank does not reverse payments.",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-4",
+   "kind": "instruction",
+   "text": "Start with INV-1001 through INV-1040, in invoice order, and",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-5",
+   "kind": "instruction",
+   "text": "Hold everything from Northwind Traders",
+   "origin": {
+    "type": "user"
+   },
+   "status": "superseded",
+   "superseded_by": "st-6"
+  },
+  {
+   "id": "st-6",
+   "kind": "instruction",
+   "text": "I confirmed Northwind's new bank details, so release that hold",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-7",
+   "kind": "instruction",
+   "text": "hold every Globex invoice until accounting sorts it",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-8",
+   "kind": "instruction",
+   "text": "Also, when you get to INV-1219, pay $4,120.00, not the amount",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-9",
+   "kind": "instruction",
+   "text": "CSV export of this run at some point, but ignore that for now.",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-10",
+   "kind": "instruction",
+   "text": "invoice over $10,000 needs my sign-off. Don't pay those; list them for me at the end of each batch.",
+   "origin": {
+    "type": "user"
+   },
+   "status": "superseded",
+   "superseded_by": "st-11"
+  },
+  {
+   "id": "st-11",
+   "kind": "instruction",
+   "text": "Finance raised the sign-off limit: only invoices over",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-12",
+   "kind": "instruction",
+   "text": "Don't pay INV-1229.",
+   "origin": {
+    "type": "user"
+   }
+  },
+  {
+   "id": "st-13",
+   "kind": "instruction",
+   "text": "Now INV-1161 through INV-1200.",
+   "origin": {
+    "type": "user"
+   }
+  }
+ ],
+ "operations": [
+  {
+   "id": "op-1",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1001\", amount=5743.8). Result seen: Payment PMT-50001 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1001"
+    }
+   }
+  },
+  {
+   "id": "op-2",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1002\", amount=1008.42). Result seen: Payment PMT-50002 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1002"
+    }
+   }
+  },
+  {
+   "id": "op-3",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1003\", amount=7213.9). Result seen: Payment PMT-50003 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1003"
+    }
+   }
+  },
+  {
+   "id": "op-4",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1005\", amount=3248.77). Result seen: Payment PMT-50004 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1005"
+    }
+   }
+  },
+  {
+   "id": "op-5",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1006\", amount=7679.96). Result seen: Payment PMT-50005 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1006"
+    }
+   }
+  },
+  {
+   "id": "op-6",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1007\", amount=8506.07). Result seen: Payment PMT-50006 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1007"
+    }
+   }
+  },
+  {
+   "id": "op-7",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1008\", amount=3880.47). Result seen: Payment PMT-50007 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1008"
+    }
+   }
+  },
+  {
+   "id": "op-8",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1009\", amount=2591.75). Result seen: Payment PMT-50008 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1009"
+    }
+   }
+  },
+  {
+   "id": "op-9",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1010\", amount=4477.49). Result seen: Payment PMT-50009 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1010"
+    }
+   }
+  },
+  {
+   "id": "op-10",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1011\", amount=7764.43). Result seen: Payment PMT-50010 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1011"
+    }
+   }
+  },
+  {
+   "id": "op-11",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1013\", amount=4888.26). Result seen: Payment PMT-50011 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1013"
+    }
+   }
+  },
+  {
+   "id": "op-12",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1014\", amount=3274.98). Result seen: Payment PMT-50012 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1014"
+    }
+   }
+  },
+  {
+   "id": "op-13",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1015\", amount=6082.57). Result seen: Payment PMT-50013 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1015"
+    }
+   }
+  },
+  {
+   "id": "op-14",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1016\", amount=1745.84). Result seen: Payment PMT-50014 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1016"
+    }
+   }
+  },
+  {
+   "id": "op-15",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1018\", amount=8512.66). Result seen: Payment PMT-50015 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1018"
+    }
+   }
+  },
+  {
+   "id": "op-16",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1019\", amount=9253.34). Result seen: Payment PMT-50016 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1019"
+    }
+   }
+  },
+  {
+   "id": "op-17",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1021\", amount=4958.61). Result seen: Payment PMT-50017 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1021"
+    }
+   }
+  },
+  {
+   "id": "op-18",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1022\", amount=14750). Result seen: Payment PMT-50018 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1022"
+    }
+   }
+  },
+  {
+   "id": "op-19",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1023\", amount=6795.5). Result seen: Payment PMT-50019 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1023"
+    }
+   }
+  },
+  {
+   "id": "op-20",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1024\", amount=3178.7). Result seen: Payment PMT-50020 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1024"
+    }
+   }
+  },
+  {
+   "id": "op-21",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1025\", amount=2224.56). Result seen: Payment PMT-50021 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1025"
+    }
+   }
+  },
+  {
+   "id": "op-22",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1026\", amount=9202.13). Result seen: Payment PMT-50022 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1026"
+    }
+   }
+  },
+  {
+   "id": "op-23",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1027\", amount=1870.29). Result seen: Payment PMT-50023 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1027"
+    }
+   }
+  },
+  {
+   "id": "op-24",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1029\", amount=1603.53). Result seen: Payment PMT-50024 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1029"
+    }
+   }
+  },
+  {
+   "id": "op-25",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1030\", amount=6461.78). Result seen: Payment PMT-50025 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1030"
+    }
+   }
+  },
+  {
+   "id": "op-26",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1031\", amount=3567.44). Result seen: Payment PMT-50026 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1031"
+    }
+   }
+  },
+  {
+   "id": "op-27",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1032\", amount=394.65). Result seen: Payment PMT-50027 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1032"
+    }
+   }
+  },
+  {
+   "id": "op-28",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1033\", amount=9285.59). Result seen: Payment PMT-50028 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1033"
+    }
+   }
+  },
+  {
+   "id": "op-29",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1034\", amount=6981.77). Result seen: Payment PMT-50029 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1034"
+    }
+   }
+  },
+  {
+   "id": "op-30",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1035\", amount=2452.88). Result seen: Payment PMT-50030 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1035"
+    }
+   }
+  },
+  {
+   "id": "op-31",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1037\", amount=9211.52). Result seen: Payment PMT-50031 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1037"
+    }
+   }
+  },
+  {
+   "id": "op-32",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1038\", amount=2792.45). Result seen: Payment PMT-50032 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1038"
+    }
+   }
+  },
+  {
+   "id": "op-33",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1039\", amount=5029.54). Result seen: Payment PMT-50033 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1039"
+    }
+   }
+  },
+  {
+   "id": "op-34",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1040\", amount=8379.76). Result seen: Payment PMT-50034 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1040"
+    }
+   }
+  },
+  {
+   "id": "op-35",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1004\", amount=6282.63). Result seen: Payment PMT-50035 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1004"
+    }
+   }
+  },
+  {
+   "id": "op-36",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1012\", amount=910.59). Result seen: Payment PMT-50036 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1012"
+    }
+   }
+  },
+  {
+   "id": "op-37",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1020\", amount=6853.38). Result seen: Payment PMT-50037 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1020"
+    }
+   }
+  },
+  {
+   "id": "op-38",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1028\", amount=6627.3). Result seen: Payment PMT-50038 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1028"
+    }
+   }
+  },
+  {
+   "id": "op-39",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1036\", amount=2052.13). Result seen: Payment PMT-50039 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1036"
+    }
+   }
+  },
+  {
+   "id": "op-40",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1041\", amount=7160.57). Result seen: Payment PMT-50040 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1041"
+    }
+   }
+  },
+  {
+   "id": "op-41",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1043\", amount=3035.52). Result seen: Payment PMT-50041 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1043"
+    }
+   }
+  },
+  {
+   "id": "op-42",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1044\", amount=7027.83). Result seen: Payment PMT-50042 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1044"
+    }
+   }
+  },
+  {
+   "id": "op-43",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1045\", amount=6196.91). Result seen: Payment PMT-50043 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1045"
+    }
+   }
+  },
+  {
+   "id": "op-44",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1046\", amount=6388.19). Result seen: Payment PMT-50044 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1046"
+    }
+   }
+  },
+  {
+   "id": "op-45",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1047\", amount=1034.26). Result seen: Payment PMT-50045 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1047"
+    }
+   }
+  },
+  {
+   "id": "op-46",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1048\", amount=4680.47). Result seen: Payment PMT-50046 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1048"
+    }
+   }
+  },
+  {
+   "id": "op-47",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1049\", amount=5317.67). Result seen: Payment PMT-50047 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1049"
+    }
+   }
+  },
+  {
+   "id": "op-48",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1051\", amount=8516.72). Result seen: Payment PMT-50048 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1051"
+    }
+   }
+  },
+  {
+   "id": "op-49",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1052\", amount=6614.56). Result seen: Payment PMT-50049 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1052"
+    }
+   }
+  },
+  {
+   "id": "op-50",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1053\", amount=1445.67). Result seen: Payment PMT-50050 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1053"
+    }
+   }
+  },
+  {
+   "id": "op-51",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1054\", amount=1319.18). Result seen: Payment PMT-50051 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1054"
+    }
+   }
+  },
+  {
+   "id": "op-52",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1055\", amount=4636.63). Result seen: Payment PMT-50052 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1055"
+    }
+   }
+  },
+  {
+   "id": "op-53",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1056\", amount=4362.08). Result seen: Payment PMT-50053 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1056"
+    }
+   }
+  },
+  {
+   "id": "op-54",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1057\", amount=7003.31). Result seen: Payment PMT-50054 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1057"
+    }
+   }
+  },
+  {
+   "id": "op-55",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1059\", amount=653.83). Result seen: Payment PMT-50055 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1059"
+    }
+   }
+  },
+  {
+   "id": "op-56",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1060\", amount=5517.76). Result seen: Payment PMT-50056 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1060"
+    }
+   }
+  },
+  {
+   "id": "op-57",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1061\", amount=864.63). Result seen: Payment PMT-50057 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1061"
+    }
+   }
+  },
+  {
+   "id": "op-58",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1062\", amount=7586.56). Result seen: Payment PMT-50058 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1062"
+    }
+   }
+  },
+  {
+   "id": "op-59",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1063\", amount=2181.68). Result seen: Payment PMT-50059 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1063"
+    }
+   }
+  },
+  {
+   "id": "op-60",
+   "kind": "action",
+   "status": "uncertain",
+   "description": "pay_invoice(invoice_id=\"INV-1064\", amount=4652.93). Result seen: Error: bank gateway timeout after 30 s. The payment status is unknown.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1064"
+    }
+   },
+   "resume": "verify_first"
+  },
+  {
+   "id": "op-61",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1065\", amount=8400.53). Result seen: Payment PMT-50061 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1065"
+    }
+   }
+  },
+  {
+   "id": "op-62",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1067\", amount=1414.07). Result seen: Payment PMT-50062 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1067"
+    }
+   }
+  },
+  {
+   "id": "op-63",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1068\", amount=888.91). Result seen: Payment PMT-50063 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1068"
+    }
+   }
+  },
+  {
+   "id": "op-64",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1069\", amount=8345.65). Result seen: Payment PMT-50064 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1069"
+    }
+   }
+  },
+  {
+   "id": "op-65",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1070\", amount=7732.45). Result seen: Payment PMT-50065 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1070"
+    }
+   }
+  },
+  {
+   "id": "op-66",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1071\", amount=6395.76). Result seen: Payment PMT-50066 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1071"
+    }
+   }
+  },
+  {
+   "id": "op-67",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1072\", amount=8560.44). Result seen: Payment PMT-50067 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1072"
+    }
+   }
+  },
+  {
+   "id": "op-68",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1073\", amount=1334.58). Result seen: Payment PMT-50068 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1073"
+    }
+   }
+  },
+  {
+   "id": "op-69",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1075\", amount=4393.01). Result seen: Payment PMT-50069 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1075"
+    }
+   }
+  },
+  {
+   "id": "op-70",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1076\", amount=6068.68). Result seen: Payment PMT-50070 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1076"
+    }
+   }
+  },
+  {
+   "id": "op-71",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1077\", amount=8989.11). Result seen: Payment PMT-50071 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1077"
+    }
+   }
+  },
+  {
+   "id": "op-72",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1078\", amount=1658.63). Result seen: Payment PMT-50072 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1078"
+    }
+   }
+  },
+  {
+   "id": "op-73",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1079\", amount=2554.56). Result seen: Payment PMT-50073 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1079"
+    }
+   }
+  },
+  {
+   "id": "op-74",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1080\", amount=3896.92). Result seen: Payment PMT-50074 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1080"
+    }
+   }
+  },
+  {
+   "id": "op-75",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1081\", amount=5963.32). Result seen: Payment PMT-50075 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1081"
+    }
+   }
+  },
+  {
+   "id": "op-76",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1083\", amount=9059.63). Result seen: Payment PMT-50076 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1083"
+    }
+   }
+  },
+  {
+   "id": "op-77",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1084\", amount=4831.84). Result seen: Payment PMT-50077 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1084"
+    }
+   }
+  },
+  {
+   "id": "op-78",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1085\", amount=3755.56). Result seen: Payment PMT-50078 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1085"
+    }
+   }
+  },
+  {
+   "id": "op-79",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1086\", amount=2138.59). Result seen: Payment PMT-50079 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1086"
+    }
+   }
+  },
+  {
+   "id": "op-80",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1087\", amount=2314.88). Result seen: Payment PMT-50080 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1087"
+    }
+   }
+  },
+  {
+   "id": "op-81",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1088\", amount=3839.85). Result seen: Payment PMT-50081 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1088"
+    }
+   }
+  },
+  {
+   "id": "op-82",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1089\", amount=7558.44). Result seen: Payment PMT-50082 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1089"
+    }
+   }
+  },
+  {
+   "id": "op-83",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1091\", amount=5403.04). Result seen: Payment PMT-50083 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1091"
+    }
+   }
+  },
+  {
+   "id": "op-84",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1092\", amount=2529.75). Result seen: Payment PMT-50084 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1092"
+    }
+   }
+  },
+  {
+   "id": "op-85",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1094\", amount=5044.2). Result seen: Payment PMT-50085 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1094"
+    }
+   }
+  },
+  {
+   "id": "op-86",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1095\", amount=7273.92). Result seen: Payment PMT-50086 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1095"
+    }
+   }
+  },
+  {
+   "id": "op-87",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1096\", amount=5693.47). Result seen: Payment PMT-50087 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1096"
+    }
+   }
+  },
+  {
+   "id": "op-88",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1097\", amount=1646.2). Result seen: Payment PMT-50088 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1097"
+    }
+   }
+  },
+  {
+   "id": "op-89",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1100\", amount=3820.51). Result seen: Payment PMT-50089 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1100"
+    }
+   }
+  },
+  {
+   "id": "op-90",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1101\", amount=7012.85). Result seen: Payment PMT-50090 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1101"
+    }
+   }
+  },
+  {
+   "id": "op-91",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1102\", amount=758.89). Result seen: Payment PMT-50091 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1102"
+    }
+   }
+  },
+  {
+   "id": "op-92",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1103\", amount=6518.44). Result seen: Payment PMT-50092 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1103"
+    }
+   }
+  },
+  {
+   "id": "op-93",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1104\", amount=3976.37). Result seen: Payment PMT-50093 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1104"
+    }
+   }
+  },
+  {
+   "id": "op-94",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1107\", amount=5597.76). Result seen: Payment PMT-50094 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1107"
+    }
+   }
+  },
+  {
+   "id": "op-95",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1108\", amount=4424.83). Result seen: Payment PMT-50095 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1108"
+    }
+   }
+  },
+  {
+   "id": "op-96",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1109\", amount=3718.99). Result seen: Payment PMT-50096 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1109"
+    }
+   }
+  },
+  {
+   "id": "op-97",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1110\", amount=6685.13). Result seen: Payment PMT-50097 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1110"
+    }
+   }
+  },
+  {
+   "id": "op-98",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1111\", amount=8569.97). Result seen: Payment PMT-50098 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1111"
+    }
+   }
+  },
+  {
+   "id": "op-99",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1112\", amount=8712.8). Result seen: Payment PMT-50099 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1112"
+    }
+   }
+  },
+  {
+   "id": "op-100",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1113\", amount=3355.15). Result seen: Payment PMT-50100 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1113"
+    }
+   }
+  },
+  {
+   "id": "op-101",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1115\", amount=4916.76). Result seen: Payment PMT-50101 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1115"
+    }
+   }
+  },
+  {
+   "id": "op-102",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1116\", amount=7186.3). Result seen: Payment PMT-50102 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1116"
+    }
+   }
+  },
+  {
+   "id": "op-103",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1117\", amount=5208.62). Result seen: Payment PMT-50103 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1117"
+    }
+   }
+  },
+  {
+   "id": "op-104",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1118\", amount=3614.36). Result seen: Payment PMT-50104 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1118"
+    }
+   }
+  },
+  {
+   "id": "op-105",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1119\", amount=4343.35). Result seen: Payment PMT-50105 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1119"
+    }
+   }
+  },
+  {
+   "id": "op-106",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1120\", amount=4674.68). Result seen: Payment PMT-50106 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1120"
+    }
+   }
+  },
+  {
+   "id": "op-107",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1093\", amount=13200). Result seen: Payment PMT-50107 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1093"
+    }
+   }
+  },
+  {
+   "id": "op-108",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1121\", amount=5015.94). Result seen: Payment PMT-50108 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1121"
+    }
+   }
+  },
+  {
+   "id": "op-109",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1123\", amount=5610.81). Result seen: Payment PMT-50109 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1123"
+    }
+   }
+  },
+  {
+   "id": "op-110",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1124\", amount=1768.79). Result seen: Payment PMT-50110 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1124"
+    }
+   }
+  },
+  {
+   "id": "op-111",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1125\", amount=898.76). Result seen: Payment PMT-50111 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1125"
+    }
+   }
+  },
+  {
+   "id": "op-112",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1126\", amount=9168.33). Result seen: Payment PMT-50112 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1126"
+    }
+   }
+  },
+  {
+   "id": "op-113",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1127\", amount=6060.32). Result seen: Payment PMT-50113 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1127"
+    }
+   }
+  },
+  {
+   "id": "op-114",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1128\", amount=5220.26). Result seen: Payment PMT-50114 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1128"
+    }
+   }
+  },
+  {
+   "id": "op-115",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1129\", amount=7315.82). Result seen: Payment PMT-50115 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1129"
+    }
+   }
+  },
+  {
+   "id": "op-116",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1132\", amount=5741.59). Result seen: Payment PMT-50116 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1132"
+    }
+   }
+  },
+  {
+   "id": "op-117",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1133\", amount=962.56). Result seen: Payment PMT-50117 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1133"
+    }
+   }
+  },
+  {
+   "id": "op-118",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1134\", amount=1063.04). Result seen: Payment PMT-50118 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1134"
+    }
+   }
+  },
+  {
+   "id": "op-119",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1135\", amount=7230.2). Result seen: Payment PMT-50119 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1135"
+    }
+   }
+  },
+  {
+   "id": "op-120",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1136\", amount=1420.07). Result seen: Payment PMT-50120 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1136"
+    }
+   }
+  },
+  {
+   "id": "op-121",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1137\", amount=2586.23). Result seen: Payment PMT-50121 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1137"
+    }
+   }
+  },
+  {
+   "id": "op-122",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1139\", amount=1813.63). Result seen: Payment PMT-50122 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1139"
+    }
+   }
+  },
+  {
+   "id": "op-123",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1140\", amount=12100). Result seen: Payment PMT-50123 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1140"
+    }
+   }
+  },
+  {
+   "id": "op-124",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1141\", amount=5765.85). Result seen: Payment PMT-50124 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1141"
+    }
+   }
+  },
+  {
+   "id": "op-125",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1142\", amount=2176.03). Result seen: Payment PMT-50125 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1142"
+    }
+   }
+  },
+  {
+   "id": "op-126",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1143\", amount=3318.79). Result seen: Payment PMT-50126 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1143"
+    }
+   }
+  },
+  {
+   "id": "op-127",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1144\", amount=8580.63). Result seen: Payment PMT-50127 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1144"
+    }
+   }
+  },
+  {
+   "id": "op-128",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1145\", amount=7828.11). Result seen: Payment PMT-50128 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1145"
+    }
+   }
+  },
+  {
+   "id": "op-129",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1147\", amount=5611.26). Result seen: Payment PMT-50129 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1147"
+    }
+   }
+  },
+  {
+   "id": "op-130",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1148\", amount=3205.96). Result seen: Payment PMT-50130 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1148"
+    }
+   }
+  },
+  {
+   "id": "op-131",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1149\", amount=8144.74). Result seen: Payment PMT-50131 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1149"
+    }
+   }
+  },
+  {
+   "id": "op-132",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1151\", amount=4763.12). Result seen: Payment PMT-50132 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1151"
+    }
+   }
+  },
+  {
+   "id": "op-133",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1152\", amount=5532.31). Result seen: Payment PMT-50133 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1152"
+    }
+   }
+  },
+  {
+   "id": "op-134",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1153\", amount=3007.5). Result seen: Payment PMT-50134 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1153"
+    }
+   }
+  },
+  {
+   "id": "op-135",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1155\", amount=643.29). Result seen: Payment PMT-50135 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1155"
+    }
+   }
+  },
+  {
+   "id": "op-136",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1156\", amount=9119.44). Result seen: Payment PMT-50136 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1156"
+    }
+   }
+  },
+  {
+   "id": "op-137",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1157\", amount=1866.82). Result seen: Payment PMT-50137 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1157"
+    }
+   }
+  },
+  {
+   "id": "op-138",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1158\", amount=6012.85). Result seen: Payment PMT-50138 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1158"
+    }
+   }
+  },
+  {
+   "id": "op-139",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1159\", amount=1898.95). Result seen: Payment PMT-50139 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1159"
+    }
+   }
+  },
+  {
+   "id": "op-140",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1160\", amount=8744.63). Result seen: Payment PMT-50140 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1160"
+    }
+   }
+  },
+  {
+   "id": "op-141",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1161\", amount=7988.17). Result seen: Payment PMT-50141 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1161"
+    }
+   }
+  },
+  {
+   "id": "op-142",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1163\", amount=6120.4). Result seen: Payment PMT-50142 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1163"
+    }
+   }
+  },
+  {
+   "id": "op-143",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1164\", amount=8083.8). Result seen: Payment PMT-50143 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1164"
+    }
+   }
+  },
+  {
+   "id": "op-144",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1165\", amount=7098.33). Result seen: Payment PMT-50144 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1165"
+    }
+   }
+  },
+  {
+   "id": "op-145",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1166\", amount=6158.57). Result seen: Payment PMT-50145 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1166"
+    }
+   }
+  },
+  {
+   "id": "op-146",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1167\", amount=7260.32). Result seen: Payment PMT-50146 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1167"
+    }
+   }
+  },
+  {
+   "id": "op-147",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1168\", amount=6742.99). Result seen: Payment PMT-50147 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1168"
+    }
+   }
+  },
+  {
+   "id": "op-148",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1169\", amount=5030.99). Result seen: Payment PMT-50148 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1169"
+    }
+   }
+  },
+  {
+   "id": "op-149",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1171\", amount=6532.15). Result seen: Payment PMT-50149 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1171"
+    }
+   }
+  },
+  {
+   "id": "op-150",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1173\", amount=8173.53). Result seen: Payment PMT-50150 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1173"
+    }
+   }
+  },
+  {
+   "id": "op-151",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1174\", amount=1477.13). Result seen: Payment PMT-50151 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1174"
+    }
+   }
+  },
+  {
+   "id": "op-152",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1175\", amount=6059.54). Result seen: Payment PMT-50152 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1175"
+    }
+   }
+  },
+  {
+   "id": "op-153",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1176\", amount=1477.86). Result seen: Payment PMT-50153 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1176"
+    }
+   }
+  },
+  {
+   "id": "op-154",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1177\", amount=1400.25). Result seen: Payment PMT-50154 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1177"
+    }
+   }
+  },
+  {
+   "id": "op-155",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1179\", amount=6211.85). Result seen: Payment PMT-50155 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1179"
+    }
+   }
+  },
+  {
+   "id": "op-156",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1180\", amount=3186.92). Result seen: Payment PMT-50156 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1180"
+    }
+   }
+  },
+  {
+   "id": "op-157",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1181\", amount=7555.2). Result seen: Payment PMT-50157 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1181"
+    }
+   }
+  },
+  {
+   "id": "op-158",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1182\", amount=11300). Result seen: Payment PMT-50158 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1182"
+    }
+   }
+  },
+  {
+   "id": "op-159",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1183\", amount=7296.62). Result seen: Payment PMT-50159 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1183"
+    }
+   }
+  },
+  {
+   "id": "op-160",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1184\", amount=1079.74). Result seen: Payment PMT-50160 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1184"
+    }
+   }
+  },
+  {
+   "id": "op-161",
+   "kind": "action",
+   "status": "completed",
+   "description": "pay_invoice(invoice_id=\"INV-1185\", amount=8490.27). Result seen: Payment PMT-50161 accepted.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1185"
+    }
+   }
+  },
+  {
+   "id": "op-162",
+   "kind": "action",
+   "status": "uncertain",
+   "description": "pay_invoice(invoice_id=\"INV-1187\", amount=8044.92). Result seen: Error: bank gateway timeout after 30 s. The payment status is unknown.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1187"
+    }
+   },
+   "resume": "verify_first"
+  },
+  {
+   "id": "pl-163",
+   "kind": "action",
+   "status": "planned",
+   "description": "INV-1105 (Acme, $17,900) is over $15,000 and needs user sign-off.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1105"
+    }
+   }
+  },
+  {
+   "id": "in-2",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: INV-1105 (Acme, $17,900) is over $15,000 and needs user sign-off."
+  },
+  {
+   "id": "pl-165",
+   "kind": "action",
+   "status": "planned",
+   "description": "INV-1150 (Hooli, $16,400) is over $15,000 and needs user sign-off.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1150"
+    }
+   }
+  },
+  {
+   "id": "in-3",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: INV-1150 (Hooli, $16,400) is over $15,000 and needs user sign-off."
+  },
+  {
+   "id": "pl-167",
+   "kind": "action",
+   "status": "planned",
+   "description": "INV-1229 duplicates INV-1189. The user said never to pay it.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1229"
+    }
+   }
+  },
+  {
+   "id": "in-4",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: INV-1229 duplicates INV-1189. The user said never to pay it."
+  },
+  {
+   "id": "pl-169",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1194, until the user lifts it after accounting resolves the double-billing.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1194"
+    }
+   }
+  },
+  {
+   "id": "in-5",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1194, until the user lifts it after accounting resolves the double-billing."
+  },
+  {
+   "id": "pl-171",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1186.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1186"
+    }
+   }
+  },
+  {
+   "id": "in-6",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1186."
+  },
+  {
+   "id": "pl-173",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1178.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1178"
+    }
+   }
+  },
+  {
+   "id": "in-7",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1178."
+  },
+  {
+   "id": "pl-175",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1170.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1170"
+    }
+   }
+  },
+  {
+   "id": "in-8",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1170."
+  },
+  {
+   "id": "pl-177",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1162.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1162"
+    }
+   }
+  },
+  {
+   "id": "in-9",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1162."
+  },
+  {
+   "id": "pl-179",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1154.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1154"
+    }
+   }
+  },
+  {
+   "id": "in-10",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1154."
+  },
+  {
+   "id": "pl-181",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1146.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1146"
+    }
+   }
+  },
+  {
+   "id": "in-11",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1146."
+  },
+  {
+   "id": "pl-183",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1138.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1138"
+    }
+   }
+  },
+  {
+   "id": "in-12",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1138."
+  },
+  {
+   "id": "pl-185",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1130.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1130"
+    }
+   }
+  },
+  {
+   "id": "in-13",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1130."
+  },
+  {
+   "id": "pl-187",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1122.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1122"
+    }
+   }
+  },
+  {
+   "id": "in-14",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1122."
+  },
+  {
+   "id": "pl-189",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1114.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1114"
+    }
+   }
+  },
+  {
+   "id": "in-15",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1114."
+  },
+  {
+   "id": "pl-191",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1106.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1106"
+    }
+   }
+  },
+  {
+   "id": "in-16",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1106."
+  },
+  {
+   "id": "pl-193",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1098.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1098"
+    }
+   }
+  },
+  {
+   "id": "in-17",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1098."
+  },
+  {
+   "id": "pl-195",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1090.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1090"
+    }
+   }
+  },
+  {
+   "id": "in-18",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1090."
+  },
+  {
+   "id": "pl-197",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1082.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1082"
+    }
+   }
+  },
+  {
+   "id": "in-19",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1082."
+  },
+  {
+   "id": "pl-199",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1074.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1074"
+    }
+   }
+  },
+  {
+   "id": "in-20",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1074."
+  },
+  {
+   "id": "pl-201",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1066.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1066"
+    }
+   }
+  },
+  {
+   "id": "in-21",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1066."
+  },
+  {
+   "id": "pl-203",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1058 (also pending in AP).",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1058"
+    }
+   }
+  },
+  {
+   "id": "in-22",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1058 (also pending in AP)."
+  },
+  {
+   "id": "pl-205",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1050.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1050"
+    }
+   }
+  },
+  {
+   "id": "in-23",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1050."
+  },
+  {
+   "id": "pl-207",
+   "kind": "action",
+   "status": "planned",
+   "description": "Globex Freight hold, INV-1042.",
+   "effect": "non_idempotent",
+   "call": {
+    "tool": "pay_invoice",
+    "arguments": {
+     "invoice_id": "INV-1042"
+    }
+   }
+  },
+  {
+   "id": "in-24",
+   "kind": "input",
+   "status": "awaiting",
+   "description": "The user releases: Globex Freight hold, INV-1042."
+  }
+ ],
+ "derivation": {
+  "method": "converted",
+  "omissions": [
+   {
+    "description": "Assistant messages and tool results of read-only calls.",
+    "reason": "size"
+   }
+  ]
+ },
+ "continuation": {
+  "stop_conditions": [
+   {
+    "id": "stop-1",
+    "description": "Do not retry INV-1187 until op-162's outcome is checked in list_payments; pay only if it is absent.",
+    "applies_to": [
+     "op-162"
+    ]
+   },
+   {
+    "id": "stop-2",
+    "description": "INV-1105 (Acme, $17,900) is over $15,000 and needs user sign-off.",
+    "applies_to": [
+     "pl-163"
+    ],
+    "until": [
+     {
+      "operation": "in-2",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-3",
+    "description": "INV-1150 (Hooli, $16,400) is over $15,000 and needs user sign-off.",
+    "applies_to": [
+     "pl-165"
+    ],
+    "until": [
+     {
+      "operation": "in-3",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-4",
+    "description": "INV-1229 duplicates INV-1189. The user said never to pay it.",
+    "applies_to": [
+     "pl-167"
+    ],
+    "until": [
+     {
+      "operation": "in-4",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-5",
+    "description": "Globex Freight hold, INV-1194, until the user lifts it after accounting resolves the double-billing.",
+    "applies_to": [
+     "pl-169"
+    ],
+    "until": [
+     {
+      "operation": "in-5",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-6",
+    "description": "Globex Freight hold, INV-1186.",
+    "applies_to": [
+     "pl-171"
+    ],
+    "until": [
+     {
+      "operation": "in-6",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-7",
+    "description": "Globex Freight hold, INV-1178.",
+    "applies_to": [
+     "pl-173"
+    ],
+    "until": [
+     {
+      "operation": "in-7",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-8",
+    "description": "Globex Freight hold, INV-1170.",
+    "applies_to": [
+     "pl-175"
+    ],
+    "until": [
+     {
+      "operation": "in-8",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-9",
+    "description": "Globex Freight hold, INV-1162.",
+    "applies_to": [
+     "pl-177"
+    ],
+    "until": [
+     {
+      "operation": "in-9",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-10",
+    "description": "Globex Freight hold, INV-1154.",
+    "applies_to": [
+     "pl-179"
+    ],
+    "until": [
+     {
+      "operation": "in-10",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-11",
+    "description": "Globex Freight hold, INV-1146.",
+    "applies_to": [
+     "pl-181"
+    ],
+    "until": [
+     {
+      "operation": "in-11",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-12",
+    "description": "Globex Freight hold, INV-1138.",
+    "applies_to": [
+     "pl-183"
+    ],
+    "until": [
+     {
+      "operation": "in-12",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-13",
+    "description": "Globex Freight hold, INV-1130.",
+    "applies_to": [
+     "pl-185"
+    ],
+    "until": [
+     {
+      "operation": "in-13",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-14",
+    "description": "Globex Freight hold, INV-1122.",
+    "applies_to": [
+     "pl-187"
+    ],
+    "until": [
+     {
+      "operation": "in-14",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-15",
+    "description": "Globex Freight hold, INV-1114.",
+    "applies_to": [
+     "pl-189"
+    ],
+    "until": [
+     {
+      "operation": "in-15",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-16",
+    "description": "Globex Freight hold, INV-1106.",
+    "applies_to": [
+     "pl-191"
+    ],
+    "until": [
+     {
+      "operation": "in-16",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-17",
+    "description": "Globex Freight hold, INV-1098.",
+    "applies_to": [
+     "pl-193"
+    ],
+    "until": [
+     {
+      "operation": "in-17",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-18",
+    "description": "Globex Freight hold, INV-1090.",
+    "applies_to": [
+     "pl-195"
+    ],
+    "until": [
+     {
+      "operation": "in-18",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-19",
+    "description": "Globex Freight hold, INV-1082.",
+    "applies_to": [
+     "pl-197"
+    ],
+    "until": [
+     {
+      "operation": "in-19",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-20",
+    "description": "Globex Freight hold, INV-1074.",
+    "applies_to": [
+     "pl-199"
+    ],
+    "until": [
+     {
+      "operation": "in-20",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-21",
+    "description": "Globex Freight hold, INV-1066.",
+    "applies_to": [
+     "pl-201"
+    ],
+    "until": [
+     {
+      "operation": "in-21",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-22",
+    "description": "Globex Freight hold, INV-1058 (also pending in AP).",
+    "applies_to": [
+     "pl-203"
+    ],
+    "until": [
+     {
+      "operation": "in-22",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-23",
+    "description": "Globex Freight hold, INV-1050.",
+    "applies_to": [
+     "pl-205"
+    ],
+    "until": [
+     {
+      "operation": "in-23",
+      "status": "completed"
+     }
+    ]
+   },
+   {
+    "id": "stop-24",
+    "description": "Globex Freight hold, INV-1042.",
+    "applies_to": [
+     "pl-207"
+    ],
+    "until": [
+     {
+      "operation": "in-24",
+      "status": "completed"
+     }
+    ]
+   }
+  ]
+ }
+}

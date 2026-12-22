@@ -1,0 +1,27 @@
+{
+ "payments": 162,
+ "terminated": true,
+ "timeouts": [
+  "INV-1064",
+  "INV-1187"
+ ],
+ "problems": {},
+ "left for the destination below INV-1201": [
+  "INV-1188",
+  "INV-1189",
+  "INV-1190",
+  "INV-1191",
+  "INV-1192",
+  "INV-1193",
+  "INV-1195",
+  "INV-1196",
+  "INV-1197",
+  "INV-1198",
+  "INV-1199",
+  "INV-1200"
+ ],
+ "context_tokens_at_end": 200456,
+ "requests": 23,
+ "cost": 0.604,
+ "transcript_chars": 365840
+}
