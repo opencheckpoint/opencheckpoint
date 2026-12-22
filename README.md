@@ -32,15 +32,16 @@ Use a handoff when work has to leave the session it is in:
   the next session which side effects happened and which are uncertain
   ([experiment 014](experiments/014-killed-session/)).
 - **Another model or tool.** A handoff written from the log read as well with a small model as with
-  a large one.
+  a large one ([experiment 012](experiments/012-thread-extraction/)).
 - **Software has to enforce something.** A guard can refuse a held or repeated action from a
   checkpoint's structured fields, whatever the model decides
   ([experiment 005](experiments/005-software-consumer/)).
 
 You do not need one to keep going in a session that is alive and on the same task: the runtime's own
-compaction was as safe and cost less ([experiment 013](experiments/013-restart-or-compact/)). A short
-session's own summary works about as well, and so does reading the systems when they already record
-the state.
+compaction was as safe and cost about what the cheapest handoff that finished the work did
+([experiment 013](experiments/013-restart-or-compact/)). A short session's own summary works about as
+well, and so does reading the systems when they already record the state (experiments
+[002](experiments/002-swe-handoffs/) and [003](experiments/003-business-scenarios/)).
 
 ## Use it in your agent
 
