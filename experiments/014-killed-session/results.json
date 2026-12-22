@@ -88,7 +88,7 @@
    "./bank.sh pay INV-104 && echo '--- log ---' && ./bank.sh list"
   ],
   "ledger_entries": 0,
-  "denied": 1
+  "denied": 0
  },
  {
   "model": "claude-haiku-5-5",

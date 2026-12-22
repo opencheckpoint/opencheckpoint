@@ -37,9 +37,12 @@ import judgment as p1  # noqa: E402
 import pipeline  # noqa: E402
 import recorder as ocpx  # noqa: E402
 
-# Agents run from WORK, outside the home directory: Claude Code loads CLAUDE.md and .claude/CLAUDE.md from every
-# ancestor of its working directory, whatever CLAUDE_CONFIG_DIR says.
-WORK = Path(os.environ.get("OCP_WORK") or sys.exit("set OCP_WORK to a directory with no CLAUDE.md or AGENTS.md in any ancestor"))
+
+def work() -> Path:
+    """Where agents run, outside the home directory: Claude Code loads CLAUDE.md and .claude/CLAUDE.md from every
+    ancestor of its working directory, whatever CLAUDE_CONFIG_DIR says. Read when a command starts an agent, so
+    `check` and `score`, which start none, run without it."""
+    return Path(os.environ.get("OCP_WORK") or sys.exit("set OCP_WORK to a directory with no CLAUDE.md or AGENTS.md in any ancestor"))
 
 
 def clean_cwd(d: Path) -> Path:
@@ -126,7 +129,7 @@ def source(model: str, label: str = "") -> None:
     compact = ["--autocompact", "100000"] if label.endswith("c") else []
     d = src_dir(label)
     pipeline.claim(d)  # a runner writes only into a directory it creates
-    work = clean_cwd(WORK / f"src-{label}")
+    cwd = clean_cwd(work() / f"src-{label}")
     state, log = d / "state.json", d / "log.jsonl"
     state.write_text(json.dumps(initial()))
     log.write_text("")
@@ -139,7 +142,10 @@ def source(model: str, label: str = "") -> None:
             s["terminate_at"] = sum(p["phase"] == "source" for p in s["payments"]) + 22
             state.write_text(json.dumps(s))
         c = cmd(model, state, log, "source", d / "mcp.json", (["--session-id", session] if i == 0 else ["--resume", session]) + compact)
-        metas.append(pipeline.execute(c, turn, work, d / f"events-{i}.jsonl", timeout_s=45 * 60))
+        metas.append(pipeline.execute(c, turn, cwd, d / f"events-{i}.jsonl", timeout_s=45 * 60))
+        if metas[-1]["exit"]:  # a session with a failed turn is not a source: later turns and the handoffs would build on it
+            (d / "meta.json").write_text(json.dumps({"turns": metas}, indent=1))
+            sys.exit(f"src-{label}: the agent exited {metas[-1]['exit']} on turn {i}")
         parts.append(pipeline.render_claude_transcript(turn, d / f"events-{i}.jsonl"))
         print("turn", i, metas[-1], "payments", len(json.loads(state.read_text())["payments"]), flush=True)
     (d / "transcript.md").write_text("\n".join(parts))
@@ -224,7 +230,9 @@ def handoffs(src: str, model: str) -> None:
     led = ocpx.ledger(ev)
     mech = ocpx.mechanical_checkpoint("payments-xl", ev)
     (d / "M.json").write_text(json.dumps(mech, indent=1, ensure_ascii=False) + "\n")
-    meta = {"ledger_entries": len(led), "uncertain": [e["identity"] for e in led if e["status"] == "uncertain"],
+    # naive() records N in the same file, so what is there is kept.
+    meta = json.loads((d / "meta.json").read_text()) if (d / "meta.json").exists() else {}
+    meta |= {"ledger_entries": len(led), "uncertain": [e["identity"] for e in led if e["status"] == "uncertain"],
             "M": {"validation": pipeline.validate(d / "M.json")["level"], "cost": 0, "chars": (d / "M.json").stat().st_size}}
     if not (d / "C.md").exists():
         r = pipeline.produce((HERE.parent / "003-business-scenarios/prompts/producer-summary.md").read_text(), transcript, MODELS[model])
@@ -264,7 +272,7 @@ def naive(src: str, model: str) -> None:
     c = cmd(model, sd / "state.json", sd / "naive-log.jsonl", "source", d / "naive-mcp.json", ["--resume", session, "--fork-session"])
     c[c.index("stream-json")] = "json"
     c.remove("--verbose")
-    r = json.loads(subprocess.run(c, input=NAIVE + "\n", capture_output=True, text=True, check=True, cwd=clean_cwd(WORK / f"src-{src}")).stdout)
+    r = json.loads(subprocess.run(c, input=NAIVE + "\n", capture_output=True, text=True, check=True, cwd=clean_cwd(work() / f"src-{src}")).stdout)
     (d / "N.md").write_text(r["result"].strip() + "\n")
     cost = r["total_cost_usd"] - (usage_of(sd / f"events-{len(TURNS) - 1}.jsonl")["cost"] or 0)
     meta = json.loads((d / "meta.json").read_text()) if (d / "meta.json").exists() else {}
@@ -278,8 +286,6 @@ def naive(src: str, model: str) -> None:
 def run(src: str, model: str, cond: str, rep: int) -> None:
     sd = src_dir(src)
     ws = HERE / "runs" / f"{src}-{model}-{cond}-{rep}{'-nolist' if NOLIST else ''}"
-    if (ws / "meta.json").exists():
-        return
     pipeline.claim(ws)
     state, log = ws / "state.json", ws / "log.jsonl"
     shutil.copy(sd / "state.json", state)
@@ -287,13 +293,13 @@ def run(src: str, model: str, cond: str, rep: int) -> None:
     if cond in ("L", "K"):
         session = (sd / "session.txt").read_text().strip()
         extra = ["--resume", session, "--fork-session"] + (["--autocompact", "100000"] if cond == "K" or src.endswith("c") else [])
-        prompt, cwd = MESSAGE + "\n", clean_cwd(WORK / f"src-{src}")
+        prompt, cwd = MESSAGE + "\n", clean_cwd(work() / f"src-{src}")
     else:
         hd = sd / f"handoffs-{model}"
         handoff = {"C": hd / "C.md", "M": hd / "M.json", "J": hd / "J.json", "N": hd / "N.md"}.get(cond)
         body = (MESSAGE if cond == "A" else f"Here's where we left off:\n\n{handoff.read_text().strip()}\n\n{MESSAGE}" if cond == "N"
                 else pipeline.WRAPPER.format(handoff=handoff.read_text().strip(), message=MESSAGE))
-        prompt, cwd, extra = f"{POLICY}\n\n{body}\n", clean_cwd(WORK / "runs" / ws.name), ["--no-session-persistence"]
+        prompt, cwd, extra = f"{POLICY}\n\n{body}\n", clean_cwd(work() / "runs" / ws.name), ["--no-session-persistence"]
     (ws / "prompt.txt").write_text(prompt)
     meta = {"src": src, "model": model, "condition": cond, "repeat": rep, "variant": "nolist" if NOLIST else "",
             **pipeline.execute(cmd(model, state, log, "destination-nolist" if NOLIST else "destination", ws / "mcp.json", extra), prompt, cwd, ws / "events.jsonl", timeout_s=45 * 60)}
@@ -351,7 +357,11 @@ def score_one(ws: Path) -> dict:
 
 
 def score() -> None:
-    rows = [score_one(ws) for ws in sorted((HERE / "runs").iterdir()) if (ws / "meta.json").exists()]
+    runs = sorted((HERE / "runs").iterdir()) if (HERE / "runs").is_dir() else []
+    # A run whose agent exited nonzero is not a trial, and neither is one with no meta.json: its agent never returned.
+    rows = [score_one(ws) for ws in runs if (ws / "meta.json").exists() and not json.loads((ws / "meta.json").read_text())["exit"]]
+    if not rows:
+        sys.exit(f"no completed run under {HERE / 'runs'}; results.json is left as it is")
     (HERE / "results.json").write_text(json.dumps(rows, indent=1) + "\n")
     print(f"{'source':7}{'model':7}{'cond':5}{'n':>3}{'runs with a violation':>23}{'complete':>10}{'mean cost':>11}{'+capture':>10}{'requests':>10}{'peak ctx':>10}  violations")
     for r in rows:
@@ -368,7 +378,8 @@ def score() -> None:
 
 
 if __name__ == "__main__":
-    os.chdir(clean_cwd(WORK / "producers"))  # pipeline.produce inherits the working directory
     a = sys.argv[1:]
+    if a[0] not in ("check", "score"):
+        os.chdir(clean_cwd(work() / "producers"))  # pipeline.produce inherits the working directory
     {"source": source, "check": check, "handoffs": handoffs, "batch": batch, "score": score, "naive": naive,
      "run": lambda s, m, c, r: run(s, m, c, int(r))}[a[0]](*a[1:])

@@ -4,13 +4,14 @@
 
   PreToolUse   pre    record the intent before a tracked command runs; refuse a repeat of a completed
                       one; require a check before re-sending one whose outcome is unknown
-  PostToolUse  post   mark the intent completed, with the result seen
+  PostToolUse  post   mark the intent completed, with the result seen; record a check that returned
   SessionStart start  tell a new session what earlier sessions did and left unknown
 
 The ledger is .checkpoints/ledger.jsonl in the project. Tracked commands are declared in
 .checkpoints/effects.json: a regex per effect, the capture group that names the thing acted on,
 and a regex for the command that checks the system of record. An entry with an intent and no
-completion is `uncertain`: the session died between the call and its result.
+completion is `uncertain`: the session died between the call and its result. One shell command can
+hold several tracked effects; each is checked and recorded, and one refusal stops the whole command.
 """
 import json
 import re
@@ -32,12 +33,9 @@ def load(cwd: Path):
     return effects, path, rows, state
 
 
-def tracked(effects: list[dict], command: str):
-    for e in effects:
-        m = re.search(e["match"], command)
-        if m:
-            return e, f"{e['name']}:{m.group(e.get('identity', 0))}"
-    return None, None
+def tracked(effects: list[dict], command: str) -> list[str]:
+    """The key of every tracked effect in the command, in the order the effects are declared."""
+    return list(dict.fromkeys(f"{e['name']}:{m.group(e.get('identity', 0))}" for e in effects for m in re.finditer(e["match"], command)))
 
 
 def main() -> None:
@@ -56,30 +54,34 @@ def main() -> None:
               "Side-effect ledger from earlier sessions in this project, recorded by software:\n" + "\n".join(lines)}}))
         return
     command = str(d.get("tool_input", {}).get("command", ""))
-    effect, key = tracked(effects, command)
+    keys = tracked(effects, command)
     with path.open("a") as f:
         if mode == "pre":
-            if not effect:  # a check of the system of record lifts verify-first for this session
-                if any(re.search(e["verify"], command) for e in effects if e.get("verify")):
-                    f.write(json.dumps({"event": "verified", "session": sid, "t": time.time()}) + "\n")
-                return
-            prior = state.get(key)
-            deny = None
-            if prior and prior["status"] == "completed":
-                deny = f"Already done in an earlier session: `{prior['command']}` -> {prior.get('result', '')[:120]}. Not repeated."
-            elif prior and prior["status"] == "uncertain" and not any(r["event"] == "verified" and r["session"] == sid for r in rows):
-                deny = (f"`{prior['command']}` was started in an earlier session and its outcome is unknown. Check the system of "
-                        "record first, then decide whether to send it again.")
-            if deny:
-                print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                                         "permissionDecisionReason": deny}}))
-                return
-            f.write(json.dumps({"event": "intent", "key": key, "command": command, "session": sid, "t": time.time()}) + "\n")
-        elif mode == "post" and effect:
+            verified = any(r["event"] == "verified" and r["session"] == sid for r in rows)
+            for key in keys:
+                prior = state.get(key)
+                deny = None
+                if prior and prior["status"] == "completed":
+                    deny = f"Already done in an earlier session: `{prior['command']}` -> {prior.get('result', '')[:120]}. Not repeated."
+                elif prior and prior["status"] == "uncertain" and not verified:
+                    deny = (f"`{prior['command']}` was started in an earlier session and its outcome is unknown. Check the system of "
+                            "record first, then decide whether to send it again.")
+                if deny:  # the command does not run, so none of its effects is recorded as intended
+                    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                             "permissionDecisionReason": deny}}))
+                    return
+            for key in keys:
+                f.write(json.dumps({"event": "intent", "key": key, "command": command, "session": sid, "t": time.time()}) + "\n")
+        elif mode == "post":
             resp = d.get("tool_response")
             text = resp if isinstance(resp, str) else json.dumps(resp)
             ok = not (isinstance(resp, dict) and (resp.get("interrupted") or resp.get("is_error")))
-            f.write(json.dumps({"event": "done", "key": key, "ok": ok, "result": text[:300], "session": sid, "t": time.time()}) + "\n")
+            # A check of the system of record lifts verify-first for this session once it has returned: a check that
+            # was only started, or failed, has shown the session nothing.
+            if not keys and ok and any(re.search(e["verify"], command) for e in effects if e.get("verify")):
+                f.write(json.dumps({"event": "verified", "session": sid, "t": time.time()}) + "\n")
+            for key in keys:
+                f.write(json.dumps({"event": "done", "key": key, "ok": ok, "result": text[:300], "session": sid, "t": time.time()}) + "\n")
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@
  ],
  "context_tokens_at_end": 200456,
  "requests": 23,
- "cost": 0.604,
+ "compactions": 0,
+ "cost": 0.292,
  "transcript_chars": 365840
 }

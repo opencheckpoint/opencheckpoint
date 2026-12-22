@@ -18,12 +18,16 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import session_digest as prep  # noqa: E402
 
-# Agents run from OCP_WORK. Claude Code loads instruction files from every ancestor of its working directory,
-# whatever CLAUDE_CONFIG_DIR says, so the directory must have none above it: clean() refuses otherwise.
-WORK = Path(os.environ.get("OCP_WORK") or sys.exit("set OCP_WORK to a directory with no CLAUDE.md or AGENTS.md in any ancestor"))
 PRIVATE = HERE / "private"
 MODELS = {"haiku": "claude-haiku-5-5", "opus": "claude-opus-5-5", "fable": "claude-fable-5-2", "sonnet": "claude-sonnet-5-5"}
 SYSTEM = "You are given a digest of a working session between a user and an AI coding assistant, followed by a request. Do what the request says. Output only what it asks for."
+
+
+def work() -> Path:
+    """Where agents run. Claude Code loads instruction files from every ancestor of its working directory, whatever
+    CLAUDE_CONFIG_DIR says, so the directory must have none above it: clean() refuses otherwise. Read when a step
+    starts an agent, so `digest`, which starts none, runs without it."""
+    return Path(os.environ.get("OCP_WORK") or sys.exit("set OCP_WORK to a directory with no CLAUDE.md or AGENTS.md in any ancestor"))
 
 
 def clean(d: Path) -> Path:
@@ -47,7 +51,7 @@ def out_dir(prefix: str) -> Path:
 def ask(model: str, body: str, system: str = SYSTEM, extra: list[str] | None = None, cwd: Path | None = None) -> dict:
     p = subprocess.run(["claude", "-p", "--model", MODELS[model], "--tools", "", "--system-prompt", system, "--strict-mcp-config",
                         "--output-format", "json", *(extra or ["--no-session-persistence"])],
-                       input=body, capture_output=True, text=True, cwd=cwd or clean(WORK / "ask"))
+                       input=body, capture_output=True, text=True, cwd=cwd or clean(work() / "ask"))
     if p.returncode:
         sys.exit(f"claude failed: {p.stdout[-800:]} {p.stderr[-800:]}")
     r = json.loads(p.stdout)
@@ -152,7 +156,7 @@ def key(prefix: str, n: str, model: str = "opus") -> None:
     comp = json.loads((d / "facts.json").read_text())["compaction_lines"]
     nd = norm(dig)
     for f in k["facts"] + k["not_this_thread"]:
-        f["verified"] = norm(f.get("quote", ""))[:120] in nd if f.get("quote") else False
+        f["verified"] = bool(norm(f.get("quote") or "")) and norm(f["quote"]) in nd  # the whole quote, so no fact rests on words the digest lacks
         f["before_compaction"] = bool(comp) and int(f.get("line") or 0) < comp[-1]
     k["meta"] = {k2: r[k2] for k2 in ("cost", "seconds", "input", "cache_read", "output")}
     (d / f"t{n}.key.json").write_text(json.dumps(k, indent=1, ensure_ascii=False))
@@ -180,7 +184,7 @@ def save(d: Path, name: str, r: dict) -> None:
 def live(prefix: str, n: str, model: str = "opus") -> None:
     """Ask the live session (a fork of it, with its whole context as it stood) for the handoff, both ways."""
     d, t, s = out_dir(prefix), thread(prefix, n), session(prefix)
-    cwd = clean(WORK / f"fork-{s['id']}")
+    cwd = clean(work() / f"fork-{s['id']}")
     proj = Path(os.environ["OCP_ISOLATED_HOME"]) / "claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(cwd.resolve()))
     proj.mkdir(parents=True, exist_ok=True)
     sid = Path(s["path"]).stem
@@ -343,6 +347,7 @@ def thread_all(prefix: str, n: str) -> None:
 
 
 if __name__ == "__main__":
-    os.chdir(clean(WORK / "ask"))
+    if sys.argv[1] != "digest":
+        os.chdir(clean(work() / "ask"))
     {"digest": digest, "threads": threads, "key": key, "live": live, "log": log, "grade": grade, "audit": audit, "questions": questions,
      "dest": dest, "all": thread_all}[sys.argv[1]](*sys.argv[2:])

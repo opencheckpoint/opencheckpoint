@@ -60,7 +60,8 @@ def items(path: Path) -> list[dict]:
 
 
 def one_line(s: str, n: int) -> str:
-    s = " ".join(str(s).split())
+    """On one line, credentials redacted, then cut to n characters."""
+    s = cs.redact(" ".join(str(s).split()))
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
@@ -72,11 +73,12 @@ def digest(its: list[dict], result_chars: int = 160, assistant_chars: int = 6000
             u += 1
             out.append(f"\n[U{u} line {it['line']}] {cs.redact(it['text'])}\n")
         elif it["kind"] == "assistant":
-            t = it["text"] if len(it["text"]) <= assistant_chars else it["text"][:assistant_chars] + " …[cut]"
-            out.append(f"[A line {it['line']}] {cs.redact(t)}\n")
+            t = cs.redact(it["text"])
+            out.append(f"[A line {it['line']}] {t if len(t) <= assistant_chars else t[:assistant_chars] + ' …[cut]'}\n")
         elif it["kind"] == "tool":
             r = "no result (interrupted)" if it["result"] is None else one_line(it["result"], result_chars)
-            out.append(f"[T line {it['line']}] {it['name']}({one_line(json.dumps(it['args'], ensure_ascii=False), 300)}) -> {'ERROR ' if it.get('error') else ''}{cs.redact(r)}")
+            args = one_line(json.dumps(cs.redact_args(it["args"]), ensure_ascii=False), 300)
+            out.append(f"[T line {it['line']}] {it['name']}({args}) -> {'ERROR ' if it.get('error') else ''}{r}")
         else:
             out.append(f"\n[CLAUDE CODE COMPACTED THE SESSION HERE, line {it['line']}]\n")
     return "\n".join(out)

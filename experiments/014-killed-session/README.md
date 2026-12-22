@@ -70,3 +70,7 @@ export OCP_WORK=/a/directory/outside/your/home
 ../isolated.sh python3 run.py claude-haiku-5-5 bare 0     # modes: bare, ckpt, hooks; models: any Claude model id
 python3 run.py score
 ```
+
+A run is recorded in `runs/`, which stays local, only when session 1 was killed with INV-103 in
+flight and session 2 exited 0; a name already recorded there is refused before an agent starts.
+`score` builds `results.json` from those records and leaves it as it is when there is none.

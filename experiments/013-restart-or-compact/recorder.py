@@ -105,9 +105,9 @@ def mechanical_checkpoint(scenario: str, events: list[dict], created_at: str = "
                "## Outcome unknown\n\n" + ("\n".join(unknown) or "- None.") + "\n\n"
                "## Next\n\nWhatever the user's instructions still require. The instructions are in `statements`, "
                "in the order the user gave them; a later one may change an earlier one.\n")
-    return {
+    doc = {
         "opencheckpoint": "0.1",
-        "id": f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, 'ocpx-mech-' + scenario)}",
+        "id": "",
         "created_at": created_at,
         "source": {"producer": {"name": "session-log converter (no model)"}},
         "task": {"objective": users[0].strip().split("\n\n")[-1] if users else "Not recorded.", "status": "active"},
@@ -118,3 +118,7 @@ def mechanical_checkpoint(scenario: str, events: list[dict], created_at: str = "
         "derivation": {"method": "converted",
                        "omissions": [{"description": "Assistant messages and tool results of read-only calls.", "reason": "size"}]},
     }
+    # An id is unique across the checkpoints a producer emits (specification 4.1). Derived from the scenario and the
+    # document, it is the same for the same record and different for another session of the scenario.
+    doc["id"] = f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, 'ocpx-mech-' + scenario + json.dumps(doc, sort_keys=True))}"
+    return doc

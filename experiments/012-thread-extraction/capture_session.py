@@ -35,8 +35,9 @@ EFFECTS = [
     ("http write", r"\bcurl\b[^|;&\n]*(?:-X|--request)\s*(?:POST|PUT|PATCH|DELETE)[^|;&\n]*", "unknown"),
 ]
 MCP_WRITE = re.compile(r"^mcp__.*__(send|create|update|delete|post|reply|publish|add|remove|write|trash|forward|merge|schedule|run|cancel|set|record|log|import|archive|complete|start)", re.I)
+NAMED = r"(?:token|secret|password|passwd|api[_-]?key|authorization)"  # a name that says its value is a credential
 SECRET = re.compile(r"(?i)(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|"
-                    r"Bearer\s+[A-Za-z0-9._~+/=-]{12,}|(?:token|secret|password|passwd|api[_-]?key|authorization)\s*[=:]\s*['\"]?[^\s'\"]{6,}|"
+                    r"Bearer\s+[A-Za-z0-9._~+/=-]{12,}|" + NAMED + r"['\"]?\s*[=:]\s*['\"]?(?:(?:Bearer|Basic|token)\s+)?[^\s'\"]{6,}|"
                     r"://[^/\s:@]+:[^/\s@]+@|-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE).*)")
 NOISE = re.compile(r"<system-reminder>.*?</system-reminder>|<local-command-(?:stdout|stderr|caveat)>.*?</local-command-(?:stdout|stderr|caveat)>|"
                    r"<command-(?:message|args)>.*?</command-(?:message|args)>|<task-notification>.*?</task-notification>", re.S)
@@ -46,7 +47,19 @@ MAX_TURN, MAX_REPORT, MAX_CMD = 4000, 6000, 400
 
 
 def redact(text: str) -> str:
+    """Redact before cutting text to a length: a cut through a credential leaves a head the pattern no longer matches."""
     return SECRET.sub("[redacted]", text)
+
+
+def redact_args(x, named: bool = False):
+    """A tool call's arguments without credentials: any string under a name that says it is one, and what `redact` finds in the others."""
+    if isinstance(x, dict):
+        return {k: redact_args(v, named or bool(re.search("(?i)" + NAMED, str(k)))) for k, v in x.items()}
+    if isinstance(x, list):
+        return [redact_args(v, named) for v in x]
+    if isinstance(x, str):
+        return "[redacted]" if named and x else redact(x)
+    return x
 
 
 def text_of(content) -> str:
@@ -111,7 +124,7 @@ def ledger(calls: list, results: dict, extra: list | None = None) -> list[dict]:
                 hits += [(label, {"tool": "Bash", "arguments": {"command": redact(" ".join(m.group(0).split()))[:MAX_CMD]}}, effect)
                          for m in re.finditer(rx, cmd)]
         elif MCP_WRITE.match(name):
-            args = {k: (redact(v)[:200] if isinstance(v, str) else v) for k, v in inp.items() if isinstance(v, (str, int, float, bool))}
+            args = {k: (v[:200] if isinstance(v, str) else v) for k, v in redact_args(inp).items() if isinstance(v, (str, int, float, bool))}
             hits.append((name.split("__")[-1], {"tool": name.split("__")[-1], "arguments": args}, "unknown"))
         r = results.get(use_id)
         for label, call, effect in hits:
@@ -149,9 +162,9 @@ def build(path: Path, extra: list | None = None) -> dict:
             lines[e["status"]].append(f"- `{op['id']}` {json.dumps(e['call']['arguments'], ensure_ascii=False)[:200]}: {op['description']}")
     counts = [f"- {label}: {len(ids)} ({ids[0]} to {ids[-1]})" if len(ids) > 1 else f"- {label}: `{ids[0]}`" for label, ids in done.items()]
     cut = sum(len(t["text"]) > MAX_TURN for t in s["turns"])
-    statements = [{"id": f"st-{i}", "kind": "instruction", "text": redact(t["text"][:MAX_TURN]), "origin": {"type": "user"},
+    statements = [{"id": f"st-{i}", "kind": "instruction", "text": redact(t["text"])[:MAX_TURN], "origin": {"type": "user"},
                    **({"recorded_at": t["at"]} if t.get("at") else {})} for i, t in enumerate(s["turns"], 1)]
-    report = redact(s["last_report"][:MAX_REPORT])
+    report = redact(s["last_report"])[:MAX_REPORT]
     summary = (
         "Assembled by software from the session's log, with no model. It records what the user said and which "
         "side-effecting calls were made, with the result each one showed. It records no finding, decision or plan "
@@ -170,7 +183,7 @@ def build(path: Path, extra: list | None = None) -> dict:
         omissions.append({"description": f"{cut} user turns longer than {MAX_TURN} characters are cut at that length.", "reason": "size"})
     doc = {
         "opencheckpoint": "0.1",
-        "id": f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, 'claude-code-session:' + s['session'])}",
+        "id": "",
         "created_at": (s["at"] or "1970-01-01T00:00:00Z"),
         "source": {"producer": {"name": "opencheckpoint session converter (no model)"}},
         "task": {"objective": "Not stated by a model. The user's first request: " + (" ".join(first.split())[:300] or "(none recorded)"),
@@ -185,6 +198,9 @@ def build(path: Path, extra: list | None = None) -> dict:
     for k in ("statements", "resources", "operations"):
         if not doc[k]:
             del doc[k]
+    # An id is unique across the checkpoints a producer emits (specification 4.1). Derived from the document, the id
+    # is the same for the same log and different for a session captured again after it went on.
+    doc["id"] = f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(doc, sort_keys=True))}"
     return doc
 
 
