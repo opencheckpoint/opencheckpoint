@@ -94,3 +94,6 @@ python run_pairs.py run CONDITION REPEAT
 python run_pairs.py score
 python fork.py CHECKPOINT N OWNER OUT_DIR
 ```
+
+`run` starts both agents at once and exits nonzero when either does. `score` leaves out a pair in
+which an agent exited nonzero, and names it: the other agent then had the shared system to itself.

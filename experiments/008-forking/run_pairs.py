@@ -51,8 +51,7 @@ def handoffs(condition: str, repeat: int) -> list[str]:
 def run(condition: str, repeat: int) -> None:
     sc = SCENARIOS[SCENARIO]
     pair = RUNS / f"{condition}-{repeat}"
-    pipeline.refuse_existing(pair)
-    pair.mkdir(parents=True)
+    pipeline.claim(pair)
     state = pair / "state.json"
     shutil.copy(EXP3 / "handoffs" / SCENARIO / "handoff-state.json", state)
     threads, metas = [], {}
@@ -89,6 +88,11 @@ def score() -> None:
         if not (pair / "meta.json").exists():
             continue
         meta = json.loads((pair / "meta.json").read_text())
+        failed = {agent: m["exit"] for agent, m in meta["agents"].items() if m["exit"]}
+        if failed:
+            # An agent that stops leaves the other alone on the shared system: that is not a pair.
+            print(f"{pair.name}: left out, exits {failed}")
+            continue
         state = json.loads((pair / "state.json").read_text())
         paid: dict[str, int] = {}
         for p in state["payments"]:

@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: Schema, semantic rules, fixtures, and examples
         run: npm test
+      - name: Experiment runners write only into directories they create
+        run: python3 experiments/test_runners.py
       - name: Formatting
         run: npx prettier --check .
 

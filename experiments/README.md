@@ -62,7 +62,10 @@ instruction file (`CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `.claude/
 working directory or in any directory above it: `bin/claude` refuses to start otherwise. A runner
 writes only into a run directory it creates and refuses one that already exists, so a run that fails
 leaves earlier recordings as they were. It exits nonzero when its agent does. To repeat a run, name
-another root or move the earlier directory aside.
+another root, or move the earlier directory out of its root: a scorer reads every run directory
+under the root, a renamed one included. 002's `source` creates two directories, `handoffs/ID` and
+`runs/ID/source/repo`; move both. [`test_runners.py`](test_runners.py) checks the rule for 003 and
+008 with stand-in agents.
 
 - 001: `produce.py`, `run.py AGENT CONDITION REPEAT --root DIR`, then `score.py DIR`. Requires the
   private transcript, which is not published.

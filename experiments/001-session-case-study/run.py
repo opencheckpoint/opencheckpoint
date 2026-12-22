@@ -59,8 +59,10 @@ def prompt_for(condition: str) -> str:
 
 def prepare(ws: Path) -> Path:
     # A run writes only into a directory it creates, so one that fails leaves earlier recordings alone.
-    if ws.exists():
-        sys.exit(f"refusing to overwrite {ws}; move it aside or remove it to run again")
+    try:
+        ws.mkdir(parents=True)
+    except FileExistsError:
+        sys.exit(f"refusing to overwrite {ws}; move it elsewhere or remove it to run again")
     repo = ws / "repo"
     shutil.copytree(SNAPSHOT, repo, symlinks=True, ignore=shutil.ignore_patterns("zz-generated", "node_modules"))
     # APFS clones: independent copies at no disk cost, so a run cannot alter the real modules.

@@ -179,6 +179,10 @@ python pipeline.py run AGENT SCENARIO CONDITION REPEAT --root DIR
 python pipeline.py score --root DIR
 ```
 
+`run` reads the committed [`handoffs/`](handoffs/), so repeating the published runs takes only the
+last two commands. `source` creates `handoffs/SCENARIO` and refuses while it exists: to record a new
+source session, move that directory out of `handoffs/` first, then run `source` and `handoffs`.
+
 Give `--root` a directory outside the repository, so the handoffs, the scenarios, and the scorer are
 not in the directories above a destination's working directory. That makes them less likely to be
 found by accident, and no more: Codex's shell runs without a sandbox and can read any path, and the
