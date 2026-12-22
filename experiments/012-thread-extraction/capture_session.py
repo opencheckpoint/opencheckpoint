@@ -36,9 +36,14 @@ EFFECTS = [
 ]
 MCP_WRITE = re.compile(r"^mcp__.*__(send|create|update|delete|post|reply|publish|add|remove|write|trash|forward|merge|schedule|run|cancel|set|record|log|import|archive|complete|start)", re.I)
 NAMED = r"(?:token|secret|password|passwd|api[_-]?key|authorization)"  # a name that says its value is a credential
+PEM = r"(?:PRIVATE KEY|CERTIFICATE)"
+# A named value is redacted whole when it is quoted, and as its first word otherwise; the name may go on (SECRET_ACCESS_KEY).
+# A PEM block is redacted through its END line, or, cut short, through the lines of base64 after its BEGIN line.
 SECRET = re.compile(r"(?i)(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|"
-                    r"Bearer\s+[A-Za-z0-9._~+/=-]{12,}|" + NAMED + r"['\"]?\s*[=:]\s*['\"]?(?:(?:Bearer|Basic|token)\s+)?[^\s'\"]{6,}|"
-                    r"://[^/\s:@]+:[^/\s@]+@|-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE).*)")
+                    r"Bearer\s+[A-Za-z0-9._~+/=-]{12,}|" + NAMED + r"(?:[_-][\w-]+)?['\"]?\s*[=:]\s*"
+                    r"(?:\"(?:[^\"\\\n]|\\.)*\"|'[^'\n]*'|['\"]?(?:(?:Bearer|Basic|token)\s+)?[^\s'\"]{6,})|"
+                    r"://[^/\s:@]+:[^/\s@]+@|"
+                    r"-----BEGIN [A-Z ]*" + PEM + r"(?:[\s\S]*?-----END [A-Z ]*" + PEM + r"-----|.*(?:\s+[A-Za-z0-9+/=]{16,})*))")
 NOISE = re.compile(r"<system-reminder>.*?</system-reminder>|<local-command-(?:stdout|stderr|caveat)>.*?</local-command-(?:stdout|stderr|caveat)>|"
                    r"<command-(?:message|args)>.*?</command-(?:message|args)>|<task-notification>.*?</task-notification>", re.S)
 CREATED = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/(?:pull|issues)/\d+")
@@ -52,14 +57,15 @@ def redact(text: str) -> str:
 
 
 def redact_args(x, named: bool = False):
-    """A tool call's arguments without credentials: any string under a name that says it is one, and what `redact` finds in the others."""
+    """A tool call's arguments without credentials: any string or number under a name that says it is one, and what `redact`
+    finds in the other strings."""
     if isinstance(x, dict):
         return {k: redact_args(v, named or bool(re.search("(?i)" + NAMED, str(k)))) for k, v in x.items()}
     if isinstance(x, list):
         return [redact_args(v, named) for v in x]
-    if isinstance(x, str):
-        return "[redacted]" if named and x else redact(x)
-    return x
+    if named and isinstance(x, (str, int, float)) and not isinstance(x, bool) and x != "":
+        return "[redacted]"
+    return redact(x) if isinstance(x, str) else x
 
 
 def text_of(content) -> str:

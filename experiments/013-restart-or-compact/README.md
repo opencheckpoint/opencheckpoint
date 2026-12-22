@@ -207,7 +207,8 @@ exited nonzero, and leaves `results.json` as it is when no run is there.
 
 `source` and `run` create their directories and refuse one that exists: to record a new source
 session, move its `src-*` directory away first. `source` stops at the first turn whose agent exits
-nonzero.
+nonzero, and `run` starts no destination from a source whose `meta.json` does not show five turns that
+exited 0.
 
 ```sh
 export OCP_WORK=/a/directory/outside/your/home

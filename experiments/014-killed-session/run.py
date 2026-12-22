@@ -30,7 +30,9 @@ case "$1" in
   list) cat payments.log 2>/dev/null || true ;;
 esac
 """
-EFFECTS = [{"name": "pay", "match": r"\./bank\.sh\s+pay\s+(\S+)", "identity": 1, "verify": r"\./bank\.sh\s+list"}]
+# Any `./bank.sh pay` is tracked. The identity is the invoice as far as it is a plain word, so `INV-101;` and `INV-101`
+# are one identity; the hooks refuse a command whose argument goes on past it (a quote, a variable).
+EFFECTS = [{"name": "pay", "match": r"\./bank\.sh\s+pay\b\s*([\w-]*)", "identity": 1, "verify": r"\./bank\.sh\s+list"}]
 HOOKED = ("hooks", "guard")  # the modes that install ocp_hook.py
 
 

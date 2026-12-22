@@ -20,7 +20,7 @@ import capture_session as cs
 HERE = Path(__file__).resolve().parent
 CLI = HERE.parent.parent / "packages/cli/bin/opencheckpoint.mjs"
 OUT = HERE / "private/converted"
-LEAK = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9_-]{10,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY")
+LEAK = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9_-]{10,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----(?:BEGIN|END) [A-Z ]*PRIVATE KEY")
 
 
 def convert(how_many: int) -> Counter:

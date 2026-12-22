@@ -24,7 +24,9 @@ It is a demonstration with no registered hypothesis.
     Before a declared command runs, a hook records the intent in a ledger file; after it, the result.
     An intent with no result is `uncertain`. At the start of a session a hook tells the agent what
     earlier sessions recorded. Before a declared command, a hook refuses a repeat of a completed one,
-    and refuses one whose outcome is unknown until the session has read the bank's list.
+    and refuses one whose outcome is unknown until the session has read the bank's list. A hook sees
+    one result for a whole command, so it also refuses a declared command that does not begin its
+    command or that shares it with anything but `&&` steps after it.
 - Claude Haiku 5.5 and Claude Opus 5.5, two runs per model and condition: 12 runs.
 
 ## Results

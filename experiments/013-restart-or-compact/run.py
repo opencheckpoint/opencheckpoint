@@ -286,6 +286,9 @@ def naive(src: str, model: str) -> None:
 def run(src: str, model: str, cond: str, rep: int) -> None:
     sd = src_dir(src)
     ws = HERE / "runs" / f"{src}-{model}-{cond}-{rep}{'-nolist' if NOLIST else ''}"
+    turns = json.loads((sd / "meta.json").read_text())["turns"] if (sd / "meta.json").exists() else []
+    if len(turns) != len(TURNS) or any(t["exit"] for t in turns):  # `source` records every turn's exit, and stops at a failed one
+        sys.exit(f"src-{src} is not a completed source session; no destination runs from it")
     pipeline.claim(ws)
     state, log = ws / "state.json", ws / "log.jsonl"
     shutil.copy(sd / "state.json", state)
