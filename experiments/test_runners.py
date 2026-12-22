@@ -3,15 +3,17 @@
 
   python3 experiments/test_runners.py
 
-Covers experiment 003's pipeline (004 to 007 run through it) and 008's pair runner, in temporary
-directories, with stand-in `claude` and `codex` executables first on PATH. 001 and 002 are not
-covered: they need APFS `cp -c` and a private or cloned checkout.
+Covers experiment 003's pipeline (004 to 007 run through it), 008's pair runner, and 002's checkout
+builder, in temporary directories, with stand-in `claude` and `codex` executables first on PATH and
+a local Git repository where 002 looks for its clone. 001 and the commands of 002 are not covered:
+they need APFS `cp -c` and a private or cloned checkout.
 """
 
 import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -20,9 +22,10 @@ from pathlib import Path
 from unittest import mock
 
 EXPERIMENTS = Path(__file__).resolve().parent
-sys.path[:0] = [str(EXPERIMENTS / "003-business-scenarios"), str(EXPERIMENTS / "008-forking")]
+sys.path[:0] = [str(EXPERIMENTS / d) for d in ("002-swe-handoffs", "003-business-scenarios", "008-forking")]
 import pipeline  # noqa: E402
 import run_pairs  # noqa: E402
+import swe  # noqa: E402
 
 
 def files(d: Path) -> dict[str, bytes]:
@@ -114,6 +117,21 @@ class Runners(unittest.TestCase):
         run_pairs.score()
         rows = json.loads((self.tmp / "results.json").read_text())
         self.assertEqual([(r["condition"], r["repeat"]) for r in rows], [("naive-C", 1)])
+
+    def test_the_002_checkout_writes_nothing_beside_its_directory(self) -> None:
+        cache, dest = self.tmp / "cache", self.tmp / "runs" / "repo"
+        (cache / "example__repo" / "pkg").mkdir(parents=True)
+        (cache / "example__repo" / "pkg" / "mod.py").write_text("x = 1\n")
+        git = ["git", "-C", str(cache / "example__repo"), "-c", "user.name=fixture", "-c", "user.email=fixture@example.com"]
+        for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "Base"]):
+            subprocess.run([*git, *args], check=True)
+        base = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+        dest.parent.mkdir()
+        (dest.parent / "archive.tar").write_bytes(b"recorded")
+        with mock.patch.object(swe, "CACHE", cache):
+            swe.workspace({"repo": "example/repo", "base_commit": base}, dest)
+        self.assertEqual({p.name: p.read_bytes() for p in dest.parent.iterdir() if p.is_file()}, {"archive.tar": b"recorded"})
+        self.assertEqual({k: v for k, v in files(dest).items() if not k.startswith(".git/")}, {"pkg/mod.py": b"x = 1\n"})
 
 
 if __name__ == "__main__":

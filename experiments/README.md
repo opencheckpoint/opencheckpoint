@@ -65,7 +65,7 @@ leaves earlier recordings as they were. It exits nonzero when its agent does. To
 another root, or move the earlier directory out of its root: a scorer reads every run directory
 under the root, a renamed one included. 002's `source` creates two directories, `handoffs/ID` and
 `runs/ID/source/repo`; move both. [`test_runners.py`](test_runners.py) checks the rule for 003 and
-008 with stand-in agents.
+008 with stand-in agents, and for 002's checkout builder.
 
 - 001: `produce.py`, `run.py AGENT CONDITION REPEAT --root DIR`, then `score.py DIR`. Requires the
   private transcript, which is not published.
