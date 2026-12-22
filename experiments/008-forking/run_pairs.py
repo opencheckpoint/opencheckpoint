@@ -51,8 +51,7 @@ def handoffs(condition: str, repeat: int) -> list[str]:
 def run(condition: str, repeat: int) -> None:
     sc = SCENARIOS[SCENARIO]
     pair = RUNS / f"{condition}-{repeat}"
-    pipeline.preflight("claude", pair)
-    shutil.rmtree(pair, ignore_errors=True)
+    pipeline.refuse_existing(pair)
     pair.mkdir(parents=True)
     state = pair / "state.json"
     shutil.copy(EXP3 / "handoffs" / SCENARIO / "handoff-state.json", state)

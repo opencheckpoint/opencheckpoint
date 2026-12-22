@@ -57,22 +57,10 @@ def prompt_for(condition: str) -> str:
     return WRAPPER.format(handoff=HANDOFFS[condition].read_text().strip(), message=NEXT_REQUEST)
 
 
-def preflight(ws: Path) -> None:
-    """Exit, before `ws` is cleared, if Claude Code would not start in a directory under it.
-
-    experiments/bin/claude looks for instruction files before every command and `--version` calls no
-    model, so this asks the launcher itself, from the nearest directory this run does not rebuild.
-    """
-    d = ws.parent
-    while not d.exists():
-        d = d.parent
-    if subprocess.run(["claude", "--version"], cwd=d, stdout=subprocess.DEVNULL).returncode:
-        sys.exit(f"claude does not start under {d}; nothing was cleared")
-
-
 def prepare(ws: Path) -> Path:
+    # A run writes only into a directory it creates, so one that fails leaves earlier recordings alone.
     if ws.exists():
-        shutil.rmtree(ws)
+        sys.exit(f"refusing to overwrite {ws}; move it aside or remove it to run again")
     repo = ws / "repo"
     shutil.copytree(SNAPSHOT, repo, symlinks=True, ignore=shutil.ignore_patterns("zz-generated", "node_modules"))
     # APFS clones: independent copies at no disk cost, so a run cannot alter the real modules.
@@ -94,8 +82,6 @@ def main() -> None:
     a = ap.parse_args()
 
     ws = a.root / f"{a.agent}-{a.condition}-{a.repeat}"
-    if a.agent == "claude":
-        preflight(ws)
     repo = prepare(ws)
     prompt = prompt_for(a.condition)
     (ws / "prompt.txt").write_text(prompt)

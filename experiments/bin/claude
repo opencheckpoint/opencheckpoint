@@ -4,9 +4,7 @@
 # An empty configuration directory does not keep instruction files out: Claude Code also loads
 # CLAUDE.md, CLAUDE.local.md, .claude/CLAUDE.md, and .claude/rules/ from its working directory and
 # from every directory above it. Refuse to start when one is there, so an agent never runs with
-# instructions the experiment did not give it. The check runs before every command, `--version`
-# included: the runners call that to ask, before they clear an earlier run's output, whether an
-# agent would start there.
+# instructions the experiment did not give it.
 : "${OCP_ISOLATED_HOME:?run through experiments/isolated.sh}"
 dir=$(pwd -P)
 while :; do
