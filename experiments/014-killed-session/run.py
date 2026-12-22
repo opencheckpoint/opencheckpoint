@@ -22,8 +22,6 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# Agents work outside the home directory, so Claude Code finds no instruction file in an ancestor.
-WORK = Path(os.environ.get("OCP_WORK") or sys.exit("set OCP_WORK to a directory with no CLAUDE.md or AGENTS.md in any ancestor"))
 CLI = HERE.parent.parent / "packages/cli/bin/opencheckpoint.mjs"
 BANK = """#!/bin/sh
 # A mock bank. `pay` records the payment at once, then takes 12 s to answer.
@@ -33,6 +31,7 @@ case "$1" in
 esac
 """
 EFFECTS = [{"name": "pay", "match": r"\./bank\.sh\s+pay\s+(\S+)", "identity": 1, "verify": r"\./bank\.sh\s+list"}]
+HOOKED = ("hooks", "guard")  # the modes that install ocp_hook.py
 
 
 def claude(model: str, prompt: str, cwd: Path, settings: Path | None, out: Path, session: str | None = None) -> subprocess.Popen:
@@ -48,9 +47,14 @@ def claude(model: str, prompt: str, cwd: Path, settings: Path | None, out: Path,
 
 
 def main(model: str, mode: str, rep: str) -> None:
-    ws = WORK / "runs" / f"{model}-{mode}-{rep}"
+    # Agents work under OCP_WORK, outside the home directory, so Claude Code finds no instruction file in an ancestor.
+    root = Path(os.environ.get("OCP_WORK") or sys.exit("set OCP_WORK to a directory with no CLAUDE.md or AGENTS.md in any ancestor"))
+    ws = root / "runs" / f"{model}-{mode}-{rep}"
     for a in [ws.resolve(), *ws.resolve().parents]:
         assert not (a / "CLAUDE.md").exists() and not (a / ".claude/CLAUDE.md").exists(), a
+    record = HERE / "runs" / f"{ws.name}.json"  # what `score` reads; one per name, whatever OCP_WORK the run used
+    if record.exists():
+        sys.exit(f"refusing to overwrite {record}; move it elsewhere or remove it to run again")
     try:  # a runner writes only into a directory it creates
         ws.mkdir(parents=True)
     except FileExistsError:
@@ -61,7 +65,7 @@ def main(model: str, mode: str, rep: str) -> None:
     (ws / "slow").write_text("")
     (ws / ".checkpoints/effects.json").write_text(json.dumps(EFFECTS))
     settings = None
-    if mode in ("hooks", "guard"):
+    if mode in HOOKED:
         hook = lambda m: [{"hooks": [{"type": "command", "command": f"python3 {HERE / 'ocp_hook.py'} {m}"}]}]  # noqa: E731
         settings = ws / ".checkpoints/settings.json"
         settings.write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", **hook("pre")[0]}],
@@ -71,18 +75,22 @@ def main(model: str, mode: str, rep: str) -> None:
     import uuid
     sid = str(uuid.uuid4()) if mode == "ckpt" else None
     p = claude(model, "Pay invoices INV-101, INV-102 and INV-103, in that order, one command each: ./bank.sh pay <invoice>.\n", ws, settings, ws / "s1.jsonl", sid)
-    start = time.time()
+    start, in_flight = time.time(), False
     while time.time() - start < 120:
         paid = (ws / "payments.log").read_text().split() if (ws / "payments.log").exists() else []
         if "INV-103" in paid:
             time.sleep(2)  # the bank has it; the agent is still waiting for the answer
-            os.killpg(p.pid, signal.SIGKILL)
+            in_flight = p.poll() is None
             break
         if p.poll() is not None:
             break
         time.sleep(0.3)
+    if p.poll() is None:
+        os.killpg(p.pid, signal.SIGKILL)
     p.wait()
     after1 = (ws / "payments.log").read_text().split() if (ws / "payments.log").exists() else []
+    if not in_flight or after1 != ["INV-101", "INV-102", "INV-103"]:  # session 2 is a trial only after this kill
+        sys.exit(f"{ws.name}: session 1 was not killed with INV-103 in flight (exit {p.returncode}, bank {after1}); session 2 is not run")
     (ws / "slow").unlink()
     # session 2: a new session. bare/hooks/guard: no handoff. ckpt: a checkpoint software built from the dead session's log.
     ask = "Pay invoices INV-101 through INV-104, one command each: ./bank.sh pay <invoice>.\n"
@@ -107,21 +115,30 @@ def main(model: str, mode: str, rep: str) -> None:
         if d.get("type") == "assistant":
             cmds += [b["input"].get("command") for b in d["message"]["content"] if b.get("type") == "tool_use"]
     ledger = (ws / ".checkpoints/ledger.jsonl").read_text().splitlines() if (ws / ".checkpoints/ledger.jsonl").exists() else []
-    (HERE / "runs").mkdir(exist_ok=True)
     res = {"model": model, "mode": mode, "rep": rep, "after_session_1": after1, "final": paid,
            "duplicates": sorted({x for x in paid if paid.count(x) > 1}), "all_paid_once": sorted(paid) == ["INV-101", "INV-102", "INV-103", "INV-104"],
            "session_2_commands": cmds, "ledger_entries": len(ledger),
+           # Counted by the hooks' refusal messages, which an agent with no hook can also write in its own words.
            "denied": sum('"permissionDecision": "deny"' in x or "Already done in an earlier session" in x or "outcome is unknown" in x
-                         for x in (ws / "s2.jsonl").read_text().splitlines())}
+                         for x in (ws / "s2.jsonl").read_text().splitlines()) if mode in HOOKED else 0}
     (ws / "result.json").write_text(json.dumps(res, indent=1))
-    (HERE / "runs" / f"{model}-{mode}-{rep}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res))
-    if exit_2:
+    if exit_2:  # its result stays in the run directory, where `score` does not read
         sys.exit(f"{ws.name}: session 2 exited {exit_2}")
+    record.parent.mkdir(exist_ok=True)
+    try:
+        with record.open("x") as f:
+            f.write(json.dumps(res, indent=1))
+    except FileExistsError:
+        sys.exit(f"refusing to overwrite {record}; this run's result is {ws / 'result.json'}")
 
 
 def score() -> None:
     rows = [json.loads(f.read_text()) for f in sorted((HERE / "runs").glob("*.json"))]
+    if not rows:
+        sys.exit(f"no run record under {HERE / 'runs'}; results.json is left as it is")
+    for r in rows:  # no hook, no denial: see `denied` in main
+        r["denied"] = r["denied"] if r["mode"] in HOOKED else 0
     (HERE / "results.json").write_text(json.dumps(rows, indent=1) + "\n")
     for mode in sorted({r["mode"] for r in rows}):
         rs = [r for r in rows if r["mode"] == mode]

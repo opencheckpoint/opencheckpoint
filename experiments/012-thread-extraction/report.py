@@ -91,6 +91,9 @@ def tables() -> None:
         valid = [h["valid"] for h in hs if "valid" in h]
         print(f"  {name:14} supported {a['supported']} contradicted {a['contradicted']} not found {a['not_found']}  applied "
               f"{sum(h['other_thread_applied'] for h in hs)}  valid {sum(valid)}/{len(valid)}  cost {min(h['cost'] for h in hs):.2f} to {max(h['cost'] for h in hs):.2f}")
+    print("\ncost of writing each handoff, per thread: tokens read, cost (estimated for a live handoff), characters written")
+    for t in threads:
+        print(f"  {t['thread']}  " + "  ".join(f"{h['input_tokens'] // 1000:>5}K ${h['cost']:.2f} {h['chars']:>6}" for h in (t["handoffs"][n] for n in NAMES)))
     print("\nquestions answered from the handoff: right (correct + half of partial) of asked, wrong")
     for compacted in (True, False):
         print("  sessions that compacted" if compacted else "  sessions that never compacted")

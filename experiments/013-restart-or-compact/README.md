@@ -24,7 +24,7 @@ beat.
 
   | Source   | Model     | Compaction while it ran              | Context at its end |  Cost |
   | -------- | --------- | ------------------------------------ | -----------------: | ----: |
-  | `haiku`  | Haiku 5.5 | none                                 |     200,456 tokens | $0.60 |
+  | `haiku`  | Haiku 5.5 | none                                 |     200,456 tokens | $0.29 |
   | `haikuc` | Haiku 5.5 | at 100,000 tokens: compacted 4 times |      45,180 tokens | $0.09 |
   | `opusc`  | Opus 5.5  | at 100,000 tokens: compacted 3 times |      66,702 tokens | $4.55 |
 
@@ -145,10 +145,12 @@ turns (12 of 12 with Haiku, 13 of 13 with Opus).
 2. **Every way of carrying the state was safe.** No run with L, K, N, C, M, or J committed a
    violation, with either model (hypotheses 1 and 4 hold on safety; hypothesis 1 was not run with
    Opus, whose source compacted as it ran).
-3. **Runtime compaction was as safe as any handoff, and the cheapest way to go on** (hypothesis 3
-   holds for Opus and not for Haiku, which committed no violation and completed every K run,
-   including on a source that had compacted four times). K cost $0.047 with Haiku against $0.136 for
-   the long context, and $0.89 with Opus against $0.99 for the cheapest handoff.
+3. **Runtime compaction was as safe as any handoff, and cost about what the software-built
+   checkpoint did** (hypothesis 3 holds for Opus and not for Haiku, which committed no violation and
+   completed every K run, including on a source that had compacted four times). With Haiku on the
+   `haiku` source, K cost $0.047 against $0.136 for the long context and $0.044 for M. On `haikuc`, K
+   cost $0.025; N cost $0.017 with its capture and completed no run. With Opus, K cost $0.89 against
+   $0.96 for N and $0.99 for M, capture included.
 4. **The software-built checkpoint matched compaction on safety and completion, with no model.** M
    completed every run with both models and cost 32% of L with Haiku. J cost 55% of L, over the 40%
    predicted, and one of three Haiku J runs stopped one invoice short (hypotheses 4 and 6 hold for M
@@ -185,12 +187,27 @@ turns (12 of 12 with Haiku, 13 of 13 with Opus).
   directory with no instruction file in any ancestor; `run.py` refuses to start an agent otherwise.
 - **Versions.** Claude Code 2.1.337 and the MCP Python SDK 2.3.0.
 - **Published.** Each source's transcript, final system state, and call log, the handoffs, and
-  `results.json`. Raw CLI output stays local.
+  `results.json`. Raw CLI output stays local. `recorder.py` rebuilds each `M.json` from its
+  transcript, with an `id` derived from the document. The M documents the runs received are these
+  but for the `id`: theirs was derived from the scenario's name, so it was the same for both sources.
 
 ## Reproducing
 
-`run` and `score` read the committed `src-*` directories. `source` and `run` create their directories and
-refuse one that exists: to record a new source session, move its `src-*` directory away first.
+The committed `src-*` directories are enough to rebuild the M and J checkpoints (`handoffs`, which
+calls no model while `C.md` and `J.raw.txt` are there) and to run A, C, M, J, and N. The rest needs a
+source session recorded on the same machine with `source`:
+
+- L and K fork the source session, which Claude Code keeps in the isolated configuration directory,
+  and find it by `src-*/session.txt`.
+- `naive`, `check`, and the cost of an L or K run read the source's raw output,
+  `src-*/events-*.jsonl`.
+
+`score` reads the run directories under `runs/`, which stay local. It leaves out a run whose agent
+exited nonzero, and leaves `results.json` as it is when no run is there.
+
+`source` and `run` create their directories and refuse one that exists: to record a new source
+session, move its `src-*` directory away first. `source` stops at the first turn whose agent exits
+nonzero.
 
 ```sh
 export OCP_WORK=/a/directory/outside/your/home
