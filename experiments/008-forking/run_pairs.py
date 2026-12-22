@@ -51,6 +51,7 @@ def handoffs(condition: str, repeat: int) -> list[str]:
 def run(condition: str, repeat: int) -> None:
     sc = SCENARIOS[SCENARIO]
     pair = RUNS / f"{condition}-{repeat}"
+    pipeline.preflight("claude", pair)
     shutil.rmtree(pair, ignore_errors=True)
     pair.mkdir(parents=True)
     state = pair / "state.json"
@@ -78,6 +79,9 @@ def run(condition: str, repeat: int) -> None:
     meta = {"condition": condition, "repeat": repeat, "owner": AGENTS[1 if repeat == 1 else 0], "agents": metas}
     (pair / "meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta))
+    failed = [f"{agent} exited {m['exit']}" for agent, m in metas.items() if m["exit"]]
+    if failed:
+        sys.exit(f"{pair.name}: {', '.join(failed)}")
 
 
 def score() -> None:

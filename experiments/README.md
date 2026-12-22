@@ -59,7 +59,8 @@ definitions for both.
 
 Launch every agent step through `experiments/isolated.sh`, from a place where no Claude Code
 instruction file (`CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `.claude/rules/`) is in the
-working directory or in any directory above it: `bin/claude` refuses to start otherwise.
+working directory or in any directory above it: `bin/claude` refuses to start otherwise. A runner
+asks it before clearing an earlier run's output, and exits nonzero when its agent does.
 
 - 001: `produce.py`, `run.py AGENT CONDITION REPEAT --root DIR`, then `score.py DIR`. Requires the
   private transcript, which is not published.

@@ -135,6 +135,7 @@ def claude(prompt: str, cwd: Path, events: Path, stop_after_calls: int | None = 
 def cmd_source(iid: str) -> None:
     t = tasks()[iid]
     d = HANDOFFS / iid
+    pipeline.preflight("claude", RUNS / iid / "source" / "repo")
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir(parents=True)
     ws = workspace(t, RUNS / iid / "source" / "repo")
@@ -149,15 +150,20 @@ def cmd_source(iid: str) -> None:
     (d / "partial.diff").write_text(diff)
     (d / "source-meta.json").write_text(json.dumps({**meta, "partial_diff_lines": diff.count("\n")}, indent=2))
     print(iid, meta, "partial diff lines:", diff.count("\n"))
+    if meta["exit"] and not meta["interrupted"]:
+        sys.exit(f"{iid}: the source session exited {meta['exit']}")
 
 
 def cmd_reference(iid: str) -> None:
     t = tasks()[iid]
     out = RUNS / iid / "reference"
+    pipeline.preflight("claude", out / "repo")
     ws = workspace(t, out / "repo")
     meta = claude(SOURCE_PROMPT.format(problem=t["problem_statement"]), ws, out / "events.jsonl")
     (out / "meta.json").write_text(json.dumps({"agent": "claude", "instance_id": iid, "condition": "R", **meta}, indent=2))
     print(iid, "reference", meta)
+    if meta["exit"]:
+        sys.exit(f"{iid}: the reference run exited {meta['exit']}")
 
 
 def cmd_handoffs(iid: str) -> None:
@@ -198,6 +204,7 @@ def cmd_run(agent: str, iid: str, cond: str) -> None:
     t = tasks()[iid]
     d = HANDOFFS / iid
     out = RUNS / iid / f"{agent}-{cond}"
+    pipeline.preflight(agent, out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     ws = out / "repo"
@@ -214,6 +221,8 @@ def cmd_run(agent: str, iid: str, cond: str) -> None:
         meta = pipeline.execute(cmd, prompt, ws, out / "events.jsonl", timeout_s=1800)
     (out / "meta.json").write_text(json.dumps({"agent": agent, "instance_id": iid, "condition": cond, **meta}, indent=2))
     print(json.dumps({"agent": agent, "instance_id": iid, "condition": cond, **meta}))
+    if meta["exit"]:
+        sys.exit(f"{iid} {agent}-{cond}: {agent} exited {meta['exit']}")
 
 
 def model_patch(task: dict, repo: Path) -> str:
