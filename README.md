@@ -19,6 +19,29 @@ state, and it never grants the next agent any authority.
 
 > **Status:** v0.1 draft, open for review. The format may change incompatibly before 1.0.
 
+## When to use it
+
+Use a handoff when work has to leave the session it is in:
+
+- **One thread out of a long session.** After a runtime compacts a session, the session's own summary
+  loses most of the older work. On real sessions it carried 37% of what a continuation needed from
+  before a compaction, and a handoff written from the session's log carried 84%
+  ([experiment 012](experiments/012-thread-extraction/)). Write the handoff from the log, not from
+  the session's memory.
+- **A session that died.** It cannot be asked for a summary. Software can still read its log and tell
+  the next session which side effects happened and which are uncertain
+  ([experiment 014](experiments/014-killed-session/)).
+- **Another model or tool.** A handoff written from the log read as well with a small model as with
+  a large one.
+- **Software has to enforce something.** A guard can refuse a held or repeated action from a
+  checkpoint's structured fields, whatever the model decides
+  ([experiment 005](experiments/005-software-consumer/)).
+
+You do not need one to keep going in a session that is alive and on the same task: the runtime's own
+compaction was as safe and cost less ([experiment 013](experiments/013-restart-or-compact/)). A short
+session's own summary works about as well, and so does reading the systems when they already record
+the state.
+
 ## Use it in your agent
 
 ```sh
