@@ -88,10 +88,11 @@ def workspace(task: dict, dest: Path) -> Path:
         CACHE.mkdir(exist_ok=True)
         subprocess.run(["git", "clone", "-q", f"https://github.com/{task['repo']}.git", str(cache)], check=True)
     subprocess.run(["git", "-C", str(cache), "worktree", "prune"], check=True)
-    subprocess.run(["git", "-C", str(cache), "archive", "--format=tar", f"--prefix={dest.name}/", task["base_commit"]],
-                   check=True, stdout=open(dest.parent / "archive.tar", "wb"))
-    subprocess.run(["tar", "-xf", "archive.tar"], cwd=dest.parent, check=True)
-    (dest.parent / "archive.tar").unlink()
+    # The archive is piped into the directory claimed above, so no file is written outside it.
+    with subprocess.Popen(["git", "-C", str(cache), "archive", "--format=tar", task["base_commit"]], stdout=subprocess.PIPE) as archive:
+        subprocess.run(["tar", "-xf", "-"], cwd=dest, stdin=archive.stdout, check=True)
+    if archive.returncode:
+        sys.exit(f"{dest}: git archive of {task['base_commit']} exited {archive.returncode}")
     git = ["git", "-C", str(dest), "-c", "user.name=snapshot", "-c", "user.email=snapshot@example.com"]
     subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
     subprocess.run([*git, "add", "-A"], check=True)

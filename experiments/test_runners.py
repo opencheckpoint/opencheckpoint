@@ -97,6 +97,20 @@ class Runners(unittest.TestCase):
         run_pairs.run("naive-C", 1)
         with self.assertRaisesRegex(SystemExit, "refusing to overwrite"):
             run_pairs.run("naive-C", 1)
+        # An agent that exits before reading its prompt raises in its worker and records no exit: the
+        # pair fails and is left out like the first.
+        execute = pipeline.execute
+
+        def launch(cmd: list[str], prompt: str, cwd: Path, events: Path) -> dict:
+            if cmd[0] == "claude":
+                events.write_text("")
+                raise BrokenPipeError
+            return execute(cmd, prompt, cwd, events)
+
+        with mock.patch.object(pipeline, "execute", launch), mock.patch.object(threading, "excepthook"):
+            with self.assertRaisesRegex(SystemExit, "claude recorded no exit"):
+                run_pairs.run("naive-C", 2)
+        self.assertEqual(list(json.loads((self.tmp / "pairs" / "naive-C-2" / "meta.json").read_text())["agents"]), ["codex"])
         run_pairs.score()
         rows = json.loads((self.tmp / "results.json").read_text())
         self.assertEqual([(r["condition"], r["repeat"]) for r in rows], [("naive-C", 1)])
